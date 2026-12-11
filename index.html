@@ -157,7 +157,7 @@ td{word-break:normal;overflow-wrap:anywhere}
     <div class="sec-h"><h3>Identificação</h3></div>
     <div class="grid">
       <label class="f" id="fInicio"><span>1. Data e horário de início</span><input type="datetime-local" id="inInicio"></label>
-      <label class="f" id="fAuditor"><span>2. Auditor</span><select id="inAuditor"></select></label>
+      <label class="f" id="fAuditor"><span>2. Auditor <span class="hint">(nome e sobrenome)</span></span><input type="text" id="inAuditor" list="dlAud" autocomplete="name" placeholder="Ex.: Maria Souza"><datalist id="dlAud"></datalist></label>
       <label class="f" id="fUnid"><span>3. Unidade</span><select id="inUnid"></select></label>
       <label class="f" id="fSetor"><span>4. Setor / Rua auditado</span><select id="inSetor"></select></label>
       <div id="noteDesig" class="banner warn span2" hidden></div>
@@ -406,8 +406,7 @@ function renderThumbs(id){
 
 /* ---------- identificação ---------- */
 function fillSelects(){
-  var a=$("inAuditor");a.appendChild(h("option",{value:"",text:"Selecione seu nome"}));
-  AUDITORES.forEach(function(n){a.appendChild(h("option",{value:n,text:n}))});
+  var a=$("dlAud");AUDITORES.forEach(function(n){a.appendChild(h("option",{value:n}))});
   var u=$("inUnid");UNIDADES.forEach(function(x){u.appendChild(h("option",{value:x,text:x}))});
   var s=$("inSetor");s.appendChild(h("option",{value:"",text:"Selecione o setor / rua"}));
   SETORES.forEach(function(x){s.appendChild(h("option",{value:String(x.id),text:setorLabel(x)}))});
@@ -419,11 +418,28 @@ function setSetor(id,fromUser){
   var s=id?SETOR_BY_ID[id]:null;
   updateDesig();progress();saveDraft();
 }
+var PART={"da":1,"de":1,"di":1,"do":1,"du":1,"das":1,"dos":1,"e":1};
+function normName(v){
+  return String(v||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean).map(function(w,i){
+    var l=w.toLowerCase();if(i>0&&PART[l])return l;
+    return l.replace(/(^|[-'’.])(\p{L})/gu,function(m,a,b){return a+b.toUpperCase()});
+  }).join(" ");
+}
+function nameKey(v){return normName(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+function nameProblem(v){
+  var n=normName(v);if(!n)return "Informe nome e sobrenome.";
+  var t=n.split(" ");
+  if(!t.every(function(w){return /^[\p{L}][\p{L}'’.-]*$/u.test(w)}))return "Use só letras no nome.";
+  var real=t.filter(function(w){return !PART[w.toLowerCase()]});
+  if(real.length<2)return "Informe nome e sobrenome (por exemplo, Maria Souza).";
+  if(real.some(function(w){return w.replace(/[^\p{L}]/gu,"").length<2}))return "Escreva o nome completo, sem abreviar com uma letra.";
+  return "";
+}
 function updateDesig(){
-  var n=$("noteDesig"),s=state.setorId?SETOR_BY_ID[state.setorId]:null,a=$("inAuditor").value;
+  var n=$("noteDesig"),s=state.setorId?SETOR_BY_ID[state.setorId]:null,a=normName($("inAuditor").value);
   if(!s){n.hidden=true;return}
   if(!s.aud){n.textContent="Este setor ainda não tem auditor designado (A definir).";n.hidden=false;return}
-  if(a&&a!==s.aud){n.textContent="Auditor designado para este setor: "+s.aud+". A auditoria será registrada com você como auditor.";n.hidden=false;return}
+  if(a&&nameKey(a)!==nameKey(s.aud)){n.textContent="Auditor designado para este setor: "+s.aud+". A auditoria será registrada com você como auditor.";n.hidden=false;return}
   n.hidden=true;
 }
 function activeIds(){return QORDER}
@@ -473,7 +489,7 @@ function restoreDraft(){
   try{
     var d=JSON.parse(raw),any=false;
     QORDER.forEach(function(id){var a=d.answers&&d.answers[id];if(a&&a.r){state.answers[id]={r:a.r,j:a.j||"",l:a.l||"",f:[]};any=true;applyAnswerUI(id)}});
-    if(d.auditor&&AUDITORES.indexOf(d.auditor)>=0)$("inAuditor").value=d.auditor;
+    if(d.auditor)$("inAuditor").value=d.auditor;
     if(d.unid&&UNIDADES.indexOf(d.unid)>=0)$("inUnid").value=d.unid;
     if(d.inicio)$("inInicio").value=d.inicio;if(d.fim)$("inFim").value=d.fim;if(d.feed)$("inFeed").value=d.feed;
     if(d.ruaLoc){$("inRuaLoc").value=d.ruaLoc;onRua()}
@@ -492,7 +508,8 @@ function validate(){
   function bad(el){n++;if(!firstEl)firstEl=el}
   var inicio=$("inInicio").value;
   if(!inicio){markField("fInicio","Informe a data e o horário de início.");bad($("fInicio"))}
-  if(!$("inAuditor").value){markField("fAuditor","Escolha seu nome na lista.");bad($("fAuditor"))}
+  var np=nameProblem($("inAuditor").value);
+  if(np){markField("fAuditor",np);bad($("fAuditor"))}
   if(!$("inUnid").value){markField("fUnid","Escolha a unidade.");bad($("fUnid"))}
   if(!state.setorId){markField("fSetor","Escolha o setor / rua auditado.");bad($("fSetor"))}
   if(!ruaValida()){markField("fRuaLoc",normRua()?"Rua não encontrada na base de locações. Escolha uma da lista.":"Informe a rua auditada na seção de locações.");bad($("fRuaLoc"))}
@@ -524,7 +541,7 @@ function buildDoc(){
   var s=SETOR_BY_ID[state.setorId],total=ids.length,des=total-cnt.conforme,id=newId(s.id);
   return {id:id,photos:photos,doc:{
     schemaVersion:SCHEMA,formulario:FORM_VERSION,unidade:$("inUnid").value,setorId:s.id,setor:s.setor,ruasAtuacao:s.ruas,ruaLocacao:normRua(),
-    responsaveis:s.resp.slice(),auditor:$("inAuditor").value,auditorDesignado:s.aud,inicio:inicio.toISOString(),fim:fim.toISOString(),data:localDate(fim),
+    responsaveis:s.resp.slice(),auditor:normName($("inAuditor").value),auditorDesignado:s.aud,inicio:inicio.toISOString(),fim:fim.toISOString(),data:localDate(fim),
     respostas:resp,
     resumo:{total:total,conforme:cnt.conforme,parcial:cnt.parcial,nao_conforme:cnt.nao_conforme,critico:cnt.critico,outros:cnt.outros,desvios:des,pctConforme:pct(cnt.conforme/total)},
     feedback:$("inFeed").value.trim(),criadoEm:now.toISOString()}};
@@ -537,7 +554,7 @@ async function enviar(){
   var b=buildDoc();
   try{
     await state.store.save(b.id,b.doc,b.photos);
-    lsSet("prumo-auditor",$("inAuditor").value);
+    lsSet("prumo-auditor",normName($("inAuditor").value));
     clearDraft();$("bnErr").hidden=true;
     showSent(b);
   }catch(e){
@@ -800,9 +817,10 @@ function init(){
   buildSections();fillSelects();
   state.store=makeStore();restoreSession();
   $("inInicio").value=toLocalInput(new Date());
-  var last=lsGet("prumo-auditor");if(last&&AUDITORES.indexOf(last)>=0)$("inAuditor").value=last;
+  var last=lsGet("prumo-auditor");if(last)$("inAuditor").value=last;
   $("inSetor").addEventListener("change",function(){setSetor(parseInt($("inSetor").value,10)||null,true)});
-  $("inAuditor").addEventListener("change",function(){updateDesig();saveDraft()});
+  $("inAuditor").addEventListener("input",function(){updateDesig();saveDraft()});
+  $("inAuditor").addEventListener("blur",function(){var v=normName($("inAuditor").value);$("inAuditor").value=v;updateDesig();saveDraft()});
   $("inRuaLoc").addEventListener("input",onRua);
   ["inUnid","inInicio","inFim","inFeed"].forEach(function(id){$(id).addEventListener("input",saveDraft);$(id).addEventListener("change",saveDraft)});
   $("btnEnviar").addEventListener("click",enviar);
