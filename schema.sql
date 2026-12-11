@@ -13,18 +13,17 @@ create table if not exists public.auditorias (
   setor_id          int  not null,                 -- nº da equipe na grade (1 a 13)
   setor             text not null,                 -- ex.: Estoque G1
   ruas_atuacao      text not null,                 -- ex.: 70 e 71
-  locacao           text,                          -- locação específica, se informada
+  rua_locacao       text not null,                 -- rua escolhida na seção Auditoria de Locação / Porta-pallet
   responsaveis      text not null,                 -- quem corrige, vindo da grade
   auditor           text not null,                 -- quem auditou
   auditor_designado text,                          -- auditor previsto na grade para o setor
   inicio            timestamptz not null,
   fim               timestamptz not null,
   data              date not null,                 -- data local do término
-  porta_pallet      boolean not null,
   desvios           int  not null,                 -- itens diferentes de "conforme"
   pct_conforme      numeric(5,1) not null,
   feedback          text,
-  respostas         jsonb not null,                -- {"S1A":{"resposta":"conforme","justificativa":"","fotos":[]}, ...}
+  respostas         jsonb not null,                -- {"S1A":{"resposta":"conforme","justificativa":"","fotos":[]}, "S1D":{"resposta":"nao_conforme","justificativa":"...","locacoes":["70A01"],"fotos":[]}, ...}
   resumo            jsonb not null,
   constraint ck_periodo   check (fim >= inicio),
   constraint ck_respostas check (jsonb_typeof(respostas) = 'object'),
@@ -81,11 +80,12 @@ create policy "gestor le evidencia" on storage.objects
 create or replace view public.respostas_flat
 with (security_invoker = true) as
 select a.id as auditoria_id, a.data, a.inicio, a.fim, a.unidade,
-       a.setor_id, a.setor, a.ruas_atuacao, a.locacao, a.responsaveis,
+       a.setor_id, a.setor, a.ruas_atuacao, a.rua_locacao, a.responsaveis,
        a.auditor, a.auditor_designado,
        r.key as item,
        r.value->>'resposta'      as resposta,
        r.value->>'justificativa' as justificativa,
+       array_to_string(array(select jsonb_array_elements_text(coalesce(r.value->'locacoes','[]'::jsonb))), ', ') as locacoes,
        jsonb_array_length(coalesce(r.value->'fotos','[]'::jsonb)) as qtd_fotos
 from public.auditorias a
 cross join lateral jsonb_each(a.respostas) r;
