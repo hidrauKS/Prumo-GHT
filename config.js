@@ -12,8 +12,8 @@
  * para quem abrir o site.
  */
 window.PRUMO_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_KEY: "",
+  SUPABASE_URL: "https://nxlhjgdwebyxlnfwnnqd.supabase.co",
+  SUPABASE_KEY: "sb_publishable_JBvg2vRkPtO18XuEJNO0Lw_9_DKfVvY",
   // Senha de teste da área Gestão, usada SÓ no modo local (demonstração).
   PIN_DEMO: "prumo"
 };
