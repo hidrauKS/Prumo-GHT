@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prumo GHT</title>
+<meta name="claude:search" content="Prumo GHT: formulário de auditoria 5S + Safety e organização de estoque para um centro de distribuição. O auditor escolhe seu nome, o setor e a rua, responde as perguntas dos seis sensos e anexa fotos aos desvios. Uma área de gestão com senha mostra nota por senso e por setor, tendência, itens mais reprovados e evidências. Parece um checklist ou questionário de pesquisa com painel.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Michroma&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+html{color-scheme:light}body{margin:0}img{max-width:100%}
+/* Layout: coluna única de checklist para celular; cabeçalho fixo com abas, barra de progresso fixa embaixo */
+:root{
+  --bg:#f2f1ee; --surface:#ffffff; --fg:#1d1d1b; --muted:#67655f; --line:#dedbd5; --hdr:#5d5d59; --hdr-fg:#ffffff;
+  --accent:#fbab18; --accent-fg:#1d1d1b; --ink:#8a5a00; --focus:#1a73e8;
+  --ok:#17704f; --ok-bg:#dcf1e7; --par:#7d5600; --par-bg:#fbeecb; --nc:#a6231b; --nc-bg:#fadfdc; --cr:#7b1233; --cr-bg:#f4d2dc; --ou:#53428a; --ou-bg:#e7e2f4;
+  --mdisp:"Michroma","Space Grotesk",system-ui,sans-serif; --disp:"Space Grotesk","Inter",system-ui,sans-serif; --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#171715; --surface:#21211f; --fg:#ecebe8; --muted:#a09d96; --line:#3a3935; --hdr:#2a2a28; --hdr-fg:#ffffff;
+  --accent:#fbab18; --accent-fg:#1d1d1b; --ink:#fbab18; --focus:#8ab4f8;
+  --ok:#62d3a3; --ok-bg:#12372a; --par:#f0c466; --par-bg:#3a2d0e; --nc:#ff9087; --nc-bg:#401b18; --cr:#ff8fb0; --cr-bg:#431725; --ou:#b8a6f2; --ou-bg:#2c2347; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171715; --surface:#21211f; --fg:#ecebe8; --muted:#a09d96; --line:#3a3935; --hdr:#2a2a28; --hdr-fg:#ffffff;
+  --accent:#fbab18; --accent-fg:#1d1d1b; --ink:#fbab18; --focus:#8ab4f8;
+  --ok:#62d3a3; --ok-bg:#12372a; --par:#f0c466; --par-bg:#3a2d0e; --nc:#ff9087; --nc-bg:#401b18; --cr:#ff8fb0; --cr-bg:#431725; --ou:#b8a6f2; --ou-bg:#2c2347; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--hdr)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--hdr);color:var(--hdr-fg);border-bottom:3px solid var(--accent)}
+.top-in{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font:400 .9rem/1.3 var(--mdisp);letter-spacing:.02em;margin:0}
+.brand small{display:block;font:500 .68rem var(--sans);letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.logo{border-radius:50%;flex:none;display:block;box-shadow:0 0 0 2px #fff}
+nav{display:flex;gap:6px}
+nav button{background:transparent;color:var(--hdr-fg);border:1px solid rgba(255,255,255,.28);border-radius:8px;min-height:40px;padding:0 14px;font:500 .9rem var(--sans);cursor:pointer}
+nav button[aria-current="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-block:16px 120px;min-width:0}
+h2{font:400 1.05rem/1.4 var(--mdisp);margin:0;text-wrap:balance}
+h3{font:700 1.05rem/1.3 var(--disp);margin:0}
+p{margin:0}
+.sub{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.sec-h{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.sec-h .ord{font:500 .8rem var(--mono);color:var(--ink);letter-spacing:.04em}
+.sec-d{color:var(--muted);font-size:.9rem;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+.span2{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:5px;font-weight:500;font-size:.9rem;min-width:0}
+label.f .hint{font-weight:400;color:var(--muted);font-size:.8rem}
+input[type=text],input[type=datetime-local],select,textarea{font:400 1rem var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:84px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,.opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:1px}
+.ro{background:transparent;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:44px;display:flex;align-items:center}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:.92rem}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent)}
+fieldset.q{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px;min-width:0}
+fieldset.q:first-of-type{border-top:0}
+legend{padding:0;float:left;width:100%;margin-bottom:8px;font-weight:500}
+legend .code{display:inline-block;font:500 .78rem var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-right:8px;vertical-align:1px}
+.opts{clear:both;display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--surface)}
+.opt input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.opt .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.opt[data-c=conforme] .dot{background:var(--ok)} .opt[data-c=parcial] .dot{background:var(--par)} .opt[data-c=nao_conforme] .dot{background:var(--nc)} .opt[data-c=critico] .dot{background:var(--cr)} .opt[data-c=outros] .dot{background:var(--ou)}
+.opt.sel[data-c=conforme]{background:var(--ok-bg);border-color:var(--ok)} .opt.sel[data-c=parcial]{background:var(--par-bg);border-color:var(--par)} .opt.sel[data-c=nao_conforme]{background:var(--nc-bg);border-color:var(--nc)} .opt.sel[data-c=critico]{background:var(--cr-bg);border-color:var(--cr)} .opt.sel[data-c=outros]{background:var(--ou-bg);border-color:var(--ou)}
+.just{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.just label{font-weight:500;font-size:.9rem}
+.err-msg{color:var(--nc);font-size:.85rem;font-weight:500;margin-top:4px}
+fieldset.q.err{outline:2px solid var(--nc);outline-offset:4px;border-radius:6px}
+.f.err input,.f.err select,.f.err textarea,textarea.err{border-color:var(--nc);border-width:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.bar-in{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.prog{flex:1;min-width:0;font-size:.85rem}
+.prog b{font-variant-numeric:tabular-nums}
+.meter{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);width:0}
+.btn{min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-fg);font:600 1rem var(--sans);cursor:pointer;white-space:nowrap}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500}
+.banner{border-radius:8px;padding:10px 12px;font-size:.9rem}
+.banner.warn{background:var(--par-bg);color:var(--par)} .banner.bad{background:var(--nc-bg);color:var(--nc)} .banner.ok{background:var(--ok-bg);color:var(--ok)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.pill.conforme{background:var(--ok-bg);color:var(--ok)} .pill.parcial{background:var(--par-bg);color:var(--par)} .pill.nao_conforme{background:var(--nc-bg);color:var(--nc)} .pill.critico{background:var(--cr-bg);color:var(--cr)} .pill.outros{background:var(--ou-bg);color:var(--ou)}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stats b{font:700 1.5rem var(--disp);font-variant-numeric:tabular-nums;display:block}
+.stats span{color:var(--muted);font-size:.85rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details.aud{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.aud>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+details.aud>summary::-webkit-details-marker{display:none}
+.aud-body{padding:0 14px 14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:500;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+td.m{font-family:var(--mono);font-size:.8rem;white-space:nowrap}
+pre{font:500 .78rem/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:8px 0}
+.scroll{overflow-x:auto}
+.rb{display:flex;justify-content:space-between;align-items:flex-start;gap:6px 14px;flex-wrap:wrap}
+.by{font-size:.75rem;color:var(--muted);letter-spacing:.02em}
+.by b{color:var(--ink);font-weight:600}
+.credit{text-align:center;color:var(--muted);font-size:.8rem;padding-top:6px}
+.credit b{color:var(--fg);font-weight:600}
+.credit i{display:block;width:56px;height:3px;border-radius:2px;background:var(--accent);margin:0 auto 10px}
+@media (prefers-reduced-motion:no-preference){.meter i{transition:width .2s}}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.btn.sm{min-height:40px;padding:0 14px;font-size:.88rem}
+.photos{margin-top:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{position:relative}
+.thumb img{display:block;width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.thumb img.big{width:min(100%,320px);height:auto;max-width:100%}
+.thumb button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:1.1rem;line-height:1;cursor:pointer}
+.banner#noteDesig{margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font:700 1.45rem var(--disp);font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:.8rem}
+.barrow{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:.88rem;padding:4px 0}
+.barrow b{text-align:right;font-variant-numeric:tabular-nums}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent)}
+.toprow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.toprow .code{font:500 .78rem var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+svg.trend{width:100%;height:auto;max-width:100%;display:block}
+svg.trend text{fill:var(--muted);font:500 10px var(--sans)}
+svg.trend .gr{stroke:var(--line);stroke-width:1}
+svg.trend .ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+svg.trend .pt{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.gimg{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;margin:0 6px 6px 0;background:var(--bg)}
+.gimg.big{width:min(100%,300px);height:auto}
+.login{max-width:420px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:12px}
+.hr{display:flex;gap:10px;flex-wrap:wrap}
+.hr>*{flex:1 1 160px;min-width:0}
+td{word-break:normal;overflow-wrap:anywhere}
+.scroll table{min-width:440px}
+.aud-body table{min-width:640px}
+.aud-body td:nth-child(2){min-width:220px}
+.aud-body td:nth-child(4){min-width:160px}
+#gSetores td:first-child{white-space:nowrap}
+
+</style></head><body>
+
+<header class="top"><div class="gut"><div class="top-in">
+  <h1 class="brand"><img class="logo" src="data:image/png;base64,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" alt="GHT" width="40" height="40"><span><small>Auditoria 5S + S</small>Prumo GHT</span></h1>
+  <nav aria-label="Seções"><button type="button" id="tabNova" aria-current="true">Nova auditoria</button><button type="button" id="tabGestao" aria-current="false">Gestão</button></nav>
+</div></div></header>
+<div class="gut"><main>
+<section id="vNova" style="display:contents">
+  <div id="bnMode" class="banner warn" hidden></div>
+  <div id="bnDraft" class="banner ok" hidden><span>Rascunho restaurado neste aparelho (as fotos não são guardadas no rascunho).</span> <button type="button" class="btn ghost" id="btnDiscard" style="min-height:36px;padding:0 12px;font-size:.85rem;margin-left:8px">Descartar</button></div>
+  <div class="card">
+    <div class="rb"><h2>Piloto ORG &amp; 5S + S v0.3</h2><span class="by">Desenvolvido por <b>Kelvin Barbosa</b></span></div>
+    <p class="sub" style="margin-top:6px">Avaliação criteriosa e imparcial da organização, limpeza, padronização, disciplina e segurança do ambiente. Todo ponto que não estiver Conforme exige uma observação.</p>
+  </div>
+  <div class="card" id="cId">
+    <div class="sec-h"><h3>Identificação</h3></div>
+    <div class="grid">
+      <label class="f" id="fInicio"><span>1. Data e horário de início</span><input type="datetime-local" id="inInicio"></label>
+      <label class="f" id="fAuditor"><span>2. Auditor</span><select id="inAuditor"></select></label>
+      <label class="f" id="fUnid"><span>3. Unidade</span><select id="inUnid"></select></label>
+      <label class="f" id="fSetor"><span>4. Setor / Rua auditado</span><select id="inSetor"></select></label>
+      <div class="f" id="fResp"><span style="font-weight:500;font-size:.9rem">5. Responsável pela correção</span><div class="ro" id="roResp">Escolha o setor</div></div>
+      <label class="f" id="fLoc"><span>Locação específica <span class="hint">(opcional; validada nas ruas 70 e 71)</span></span><input type="text" id="inLoc" list="dlLoc" autocomplete="off" placeholder="Ex.: 70A01" autocapitalize="characters"><datalist id="dlLoc"></datalist></label>
+      <div id="noteDesig" class="banner warn span2" hidden></div>
+      <label class="chk span2" id="fPallet"><input type="checkbox" id="inPallet"><span>Este setor tem porta-pallet (inclui a seção final de porta-pallet)</span></label>
+    </div>
+  </div>
+  <div id="secoes" style="display:contents"></div>
+  <div class="card" id="cFim">
+    <div class="sec-h"><h3>Finalização</h3></div>
+    <div class="grid">
+      <label class="f" id="fFim"><span>Data e horário de término <span class="hint">(se vazio, usa o momento do envio)</span></span><input type="datetime-local" id="inFim"></label>
+      <label class="f span2"><span>Feedback ou sugestão de melhoria para o formulário <span class="hint">(opcional)</span></span><textarea id="inFeed" rows="2"></textarea></label>
+    </div>
+  </div>
+  <div id="bnErr" class="banner bad" role="alert" hidden></div>
+</section>
+<section id="vEnv" hidden style="display:contents"></section>
+<section id="vGestao" hidden style="display:contents">
+  <div id="gLogin" class="card login">
+    <h2>Gestão</h2>
+    <p class="sub" id="gLoginHint"></p>
+    <label class="f" id="gEmailWrap"><span>E-mail do gestor</span><input type="text" id="gEmail" autocomplete="username" inputmode="email"></label>
+    <label class="f"><span>Senha</span><input type="password" id="gPwd" autocomplete="current-password" style="font:400 1rem var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%"></label>
+    <div id="gMsg" class="banner bad" role="alert" hidden></div>
+    <button type="button" class="btn" id="gBtn">Entrar</button>
+  </div>
+  <div id="gPanel" hidden style="display:contents">
+    <div class="card">
+      <div class="rb"><h2>Painel de indicadores</h2><button type="button" class="btn ghost sm" id="btnSair">Sair</button></div>
+      <div class="hr" style="margin-top:12px">
+        <label class="f"><span>Setor</span><select id="fltSetor"></select></label>
+        <label class="f"><span>Período</span><select id="fltPeriodo"><option value="0">Todo o histórico</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label>
+      </div>
+      <p class="sub" id="gStatus" style="margin-top:8px;font-size:.85rem"></p>
+      <div class="kpis" id="gKpis" style="margin-top:12px"></div>
+    </div>
+    <div class="card"><div class="sec-h"><h3>Nota por senso</h3></div><div id="gSensos"></div><p class="sub" style="font-size:.8rem;margin-top:8px">Pontuação proposta: Conforme 1, Parcial 0,5, demais 0. A escala será ajustada conforme a regra oficial do 5S.</p></div>
+    <div class="card"><div class="sec-h"><h3>Nota por setor</h3></div><div class="scroll" id="gSetores"></div><p class="sub" id="gSemAud" style="margin-top:10px;font-size:.88rem"></p></div>
+    <div class="card"><div class="sec-h"><h3>Tendência</h3></div><div id="gTrend"></div></div>
+    <div class="card"><div class="sec-h"><h3>Itens mais reprovados</h3></div><div id="gTop"></div></div>
+    <div class="row"><h3 style="flex:1">Auditorias e evidências</h3><button type="button" class="btn sm" id="btnCsv">Exportar CSV</button></div>
+    <p class="sub" id="csvMsg" style="font-size:.85rem" hidden></p>
+    <div id="gList" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</section>
+<footer class="credit"><i></i>Desenvolvido por <b>Kelvin Barbosa</b> · Grupo Hidrau Torque</footer>
+</main></div>
+<div class="bar gut" id="bar"><div class="bar-in">
+  <div class="prog"><div id="progTxt"></div><div class="meter"><i id="progBar"></i></div></div>
+  <button type="button" class="btn" id="btnEnviar">Enviar auditoria</button>
+</div></div>
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+var CFG=window.PRUMO_CONFIG||{};
+var FORM_VERSION="Piloto ORG & 5S + S v0.3";
+var SCHEMA=2;
+var MIN_JUST=10;
+var MAX_FOTOS=2;
+var PIN_DEMO=CFG.PIN_DEMO||"prumo";
+var LOCS=["70A01", "70A02", "70A03", "70A04", "70A05", "70A06", "70B01", "70B02", "70B03", "70B04", "70B05", "70B06", "70C01", "70C02", "70C03", "70C04", "70C05", "70D01", "70D02", "70D03", "70D04", "70D05", "70E01", "70E02", "70E03", "70E04", "70F01", "70F02", "70F03", "70F04", "70G01", "70G02", "70G03", "70G04", "70H01", "70H02", "70H03", "70H04", "70I01", "70I02", "70I03", "70I04", "70J01", "70J02", "70J03", "70J04", "70K01", "70K02", "70K03", "70K04", "70L01", "70L02", "70L03", "70L04", "70M01", "70M02", "70M03", "70M04", "70N01", "70N02", "70N03", "70N04", "70O01", "70O02", "70O03", "70O04", "70P01", "70P02", "70P03", "70P04", "70Q01", "70Q02", "70Q03", "70Q04", "70R01", "70R02", "70R03", "70R04", "70S01", "70S02", "70S03", "70S04", "70T01", "70T02", "70T03", "70T04", "70U01", "70U02", "70U03", "70U04", "70V01", "70V02", "70V03", "70V04", "70X01", "70X02", "70X03", "70X04", "70Z00", "70Z01", "70Z02", "70Z03", "70Z04", "70ZA01", "70ZA02", "70ZA03", "70ZA04", "70ZB01", "70ZB02", "70ZB03", "70ZB04", "70ZC01", "70ZC02", "70ZC03", "70ZC04", "70ZD01", "70ZD02", "70ZD03", "70ZD04", "71A01", "71A02", "71A03", "71A04", "71A05", "71B01", "71B02", "71B03", "71B04", "71B05", "71C01", "71C02", "71C03", "71C04", "71C05", "71D01", "71D02", "71D03", "71D04", "71D05", "71E01", "71E02", "71E03", "71E04", "71E05", "71F01", "71F02", "71F03", "71F04", "71F05"];
+/* Unidades (filiais). Preencher com a lista completa da GHT. */
+var UNIDADES=["CDSP"];
+/* Pontuação proposta por resposta (a validar). Altere aqui para recalcular todo o painel. */
+var PONTOS={conforme:1,parcial:0.5,nao_conforme:0,critico:0,outros:0};
+/* Grade de equipes: coluna Setor, Responsável, Auditor e Ruas de Atuação (Atual). aud:null = "A definir". */
+var SETORES=[
+ {id:1,setor:"Descompressão",resp:["Ana Macário"],aud:"Willian Fialho",ruas:"08 a 1"},
+ {id:2,setor:"Sala Logística",resp:["Thamires"],aud:"Valdemar",ruas:"20 a 25"},
+ {id:3,setor:"Expedição",resp:["Ana","Kaique"],aud:"Aline Saito",ruas:"26 a 31"},
+ {id:4,setor:"Estoque G4",resp:["Fabiano"],aud:"Luiz Gustavo",ruas:"32 a 37"},
+ {id:5,setor:"Estoque G1",resp:["Fabiano"],aud:"Mateus",ruas:"70 e 71",pallet:true},
+ {id:6,setor:"Estoque G2",resp:["Fabiano"],aud:"Ana Macário",ruas:"C01 ao C25"},
+ {id:7,setor:"Estoque G3",resp:["Fabiano"],aud:"Rayk",ruas:"HFA a HFF e Suportes",pallet:true},
+ {id:8,setor:"Almoxarifado",resp:["Rudnei"],aud:null,ruas:"80 a AA"},
+ {id:9,setor:"Montagem",resp:["Victor","Rogério"],aud:"Elivelton",ruas:"38 a 65"},
+ {id:10,setor:"Transporte",resp:["Luiz Gustavo"],aud:"Vitor",ruas:"72, 73, 74, 75, 76 e 77"},
+ {id:11,setor:"Manutenção",resp:["Ednaldo"],aud:null,ruas:"ROD 01 ao ROD06"},
+ {id:12,setor:"Pre recebimento e Recebimento",resp:["Marcelo","Cleiton Levi"],aud:"Julio",ruas:"ROD07 ao ROD10 e SUR"},
+ {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique",ruas:"A01 ao D01"}
+];
+var SETOR_BY_ID={};SETORES.forEach(function(s){SETOR_BY_ID[s.id]=s});
+var AUDITORES=[];SETORES.forEach(function(s){if(s.aud&&AUDITORES.indexOf(s.aud)<0)AUDITORES.push(s.aud)});AUDITORES.sort(function(a,b){return a.localeCompare(b,"pt-BR")});
+function setorLabel(s){return s.setor+" · "+s.ruas}
+var OPCOES=[
+  {c:"conforme",t:"Conforme / Aderente ao padrão"},
+  {c:"parcial",t:"Parcialmente Conforme"},
+  {c:"nao_conforme",t:"Não conforme"},
+  {c:"critico",t:"Crítico / Risco de acidentes"},
+  {c:"outros",t:"Outros Desvios (Justifique)"}
+];
+var OPT_LABEL={};OPCOES.forEach(function(o){OPT_LABEL[o.c]=o.t});
+var SECOES=[
+ {id:"S1",ord:"1º S",nome:"Seiri",sub:"Senso de Utilização",desc:"Manter apenas o necessário é o primeiro passo para eliminar excessos, reduzir desperdícios e tornar o ambiente mais eficiente.",it:[
+  ["S1A","Existem apenas materiais, documentos, produtos, ferramentas ou itens necessários para a atividade do local?"],
+  ["S1B","Há materiais, produtos ou embalagens desnecessárias ocupando mesas, armários, bancadas ou áreas de passagem?"],
+  ["S1C","Existe excesso de volume, materiais ou documentos além da capacidade adequada do local?"]]},
+ {id:"S2",ord:"2º S",nome:"Seiton",sub:"Senso de Organização",desc:"Neste senso, será verificado se materiais, documentos, produtos e recursos estão devidamente organizados, identificados e posicionados conforme o padrão definido.",it:[
+  ["S2A","Os itens estão organizados em local definido, identificado e de fácil acesso?"],
+  ["S2B","As bancadas, armários, mesas e áreas de armazenagem estão livres de mistura de materiais ou produtos diferentes?"],
+  ["S2C","Materiais, móveis, caixas, pallets, documentos ou utensílios estão posicionados sem obstruir circulação, acesso ou operação?"]]},
+ {id:"S3",ord:"3º S",nome:"Seiso",sub:"Senso de Limpeza",desc:"Neste senso, será observada a condição de limpeza, conservação e cuidado do ambiente, considerando que a limpeza é parte essencial da qualidade e da rotina operacional.",it:[
+  ["S3A","O local está limpo, sem sujeira, poeira excessiva, resíduos, papelão, plástico, restos de embalagem ou descarte incorreto?"],
+  ["S3B","Há lixeiras, coletores ou locais de descarte adequados, identificados e sendo utilizados corretamente?"],
+  ["S3C","A área está em boa conservação visual, sem acúmulo de resíduos embaixo, atrás ou dentro de móveis, bancadas ou estruturas?"]]},
+ {id:"S4",ord:"4º S",nome:"Seiketsu",sub:"Senso de Padronização",desc:"Neste senso, será avaliado se os padrões visuais, operacionais e de organização estão claros, atualizados e sendo aplicados de forma consistente.",it:[
+  ["S4A","O padrão visual definido para organização, identificação e armazenagem está sendo seguido no local auditado?"],
+  ["S4B","Os materiais, produtos, documentos ou utensílios possuem padrão claro de armazenamento, separação e identificação?"],
+  ["S4C","A condição encontrada é compatível com o padrão esperado para auditoria, operação, segurança e produtividade?"]]},
+ {id:"S5",ord:"5º S",nome:"Shitsuke",sub:"Senso de Disciplina",desc:"Neste senso, será analisado se as práticas de 5S são mantidas pela equipe como parte da rotina, demonstrando responsabilidade, comprometimento e melhoria contínua.",it:[
+  ["S5A","Os desvios recorrentes de organização, limpeza, identificação ou armazenagem foram tratados ou continuam se repetindo?"],
+  ["S5B","Os responsáveis pela área seguem as regras de uso, guarda, descarte e conservação dos materiais?"],
+  ["S5C","Há evidências de acompanhamento da rotina de 5S + S, como checklists, auditorias anteriores, responsáveis ou ações corretivas?"]]},
+ {id:"S6",ord:"6º S",nome:"Safety",sub:"Senso de Segurança",desc:"Neste senso, será verificado se o ambiente apresenta condições seguras para pessoas, produtos e operações, prevenindo riscos, acidentes e situações críticas.",it:[
+  ["S6A","O ambiente está livre de riscos de queda, tropeço, colisão, corte, prensamento, choque elétrico ou acidente?"],
+  ["S6B","Os materiais e produtos estão armazenados de forma segura, estável e sem risco de queda, tombamento ou avaria?"],
+  ["S6C","As passagens, rotas de fuga, equipamentos de emergência e acessos operacionais estão livres e sinalizados?"],
+  ["S6D","Existem condições inseguras relacionadas à estrutura, elétrica, hidráulica, máquinas, móveis, eletrodomésticos ou equipamentos?"]]},
+ {id:"PP",pallet:true,ord:"Porta-pallet",nome:"Auditoria de Locação",sub:"Porta-pallet",desc:"Inspeção da locação e da rua para os seis sensos, no porta-pallet.",it:[
+  ["S1D","A locação do porta-pallet está livre de materiais e embalagens desnecessários, mantendo apenas itens com finalidade definida no estoque?"],
+  ["S2D","Os materiais estão na locação correta do porta-pallet, identificados e separados por código conforme a regra de organização definida?"],
+  ["S3D","A locação, os pallets e as partes acessíveis do porta-pallet estão livres de sujeira acumulada, resíduos, restos de embalagem e derramamentos?"],
+  ["S4D","Existe um padrão vigente, claro e acessível que defina como identificar, ocupar e organizar a locação do porta-pallet?"],
+  ["S5D","As rotinas de organização e limpeza da locação do porta-pallet são cumpridas na frequência definida, com evidências de execução ao longo do período avaliado?"],
+  ["S6E","A estrutura do porta-pallet, os pallets e as cargas da locação atendem às condições de segurança definidas, com apoio adequado, estabilidade e respeito aos limites de carga?"]]}
+];
+var QMAP={},QORDER=[];
+SECOES.forEach(function(s){s.it.forEach(function(q){QMAP[q[0]]={id:q[0],texto:q[1],sec:s};QORDER.push(q[0])})});
+
+var $=function(id){return document.getElementById(id)};
+function h(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="text")e.textContent=attrs[k];else if(k==="cls")e.className=attrs[k];else e.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==="string"?document.createTextNode(c):c)});return e}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function ssGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+function ssDel(k){try{sessionStorage.removeItem(k)}catch(e){}}
+function pad(n){return n<10?"0"+n:""+n}
+function toLocalInput(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function localDate(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function fmt(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+function fmtD(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}
+function pct(x){return Math.round(x*1000)/10}
+
+var state={setorId:null,palletTouched:false,answers:{},store:null,sending:false,auth:false,token:null,docs:[]};
+var DRAFT_KEY="prumo-draft-v2";
+var qEls={};
+
+/* ---------- perguntas ---------- */
+function buildSections(){
+  var host=$("secoes");
+  SECOES.forEach(function(s){
+    var card=h("div",{cls:"card",id:"sec-"+s.id});
+    card.appendChild(h("div",{cls:"sec-h"},[h("span",{cls:"ord",text:s.ord}),h("h3",{text:s.nome+" · "+s.sub})]));
+    card.appendChild(h("p",{cls:"sec-d",text:s.desc}));
+    s.it.forEach(function(q){
+      var id=q[0];
+      var fs=h("fieldset",{cls:"q",id:"q-"+id});
+      fs.appendChild(h("legend",null,[h("span",{cls:"code",text:id}),q[1]]));
+      var opts=h("div",{cls:"opts",role:"radiogroup"});
+      OPCOES.forEach(function(o){
+        var inp=h("input",{type:"radio",name:"r-"+id,value:o.c});
+        var lab=h("label",{cls:"opt","data-c":o.c},[inp,h("span",{cls:"dot"}),h("span",{text:o.t})]);
+        inp.addEventListener("change",function(){setAnswer(id,o.c)});
+        opts.appendChild(lab);
+      });
+      fs.appendChild(opts);
+      var jw=h("div",{cls:"just",hidden:""});
+      var ta=h("textarea",{id:"j-"+id,rows:"3",placeholder:"Descreva o que foi encontrado, onde e o que precisa ser feito."});
+      jw.appendChild(h("label",{for:"j-"+id,text:"Observação / Justificativa (obrigatória)"}));
+      jw.appendChild(ta);
+      var pw=h("div",{cls:"photos",hidden:""});
+      var fin=h("input",{type:"file",accept:"image/*",capture:"environment",cls:"vh",id:"f-"+id,tabindex:"-1"});
+      var fbtn=h("button",{type:"button",cls:"btn ghost sm",text:"Adicionar foto (opcional)"});
+      var thumbs=h("div",{cls:"thumbs"});
+      fbtn.addEventListener("click",function(){fin.click()});
+      fin.addEventListener("change",function(){var f=fin.files&&fin.files[0];fin.value="";if(f)addPhoto(id,f)});
+      pw.appendChild(fin);pw.appendChild(fbtn);pw.appendChild(thumbs);
+      var em=h("div",{cls:"err-msg",hidden:""});
+      fs.appendChild(jw);fs.appendChild(pw);fs.appendChild(em);
+      ta.addEventListener("input",function(){state.answers[id].j=ta.value;ta.classList.remove("err");em.hidden=true;fs.classList.remove("err");progress();saveDraft()});
+      qEls[id]={fs:fs,jw:jw,pw:pw,ta:ta,em:em,opts:opts,thumbs:thumbs,fbtn:fbtn};
+      state.answers[id]={r:null,j:"",f:[]};
+      card.appendChild(fs);
+    });
+    host.appendChild(card);
+  });
+}
+function setAnswer(id,c){
+  var a=state.answers[id];a.r=c;var e=qEls[id];
+  e.jw.hidden=e.pw.hidden=(c==="conforme");
+  if(c==="conforme"){a.f=[];renderThumbs(id)}
+  Array.prototype.forEach.call(e.opts.children,function(l){l.classList.toggle("sel",l.getAttribute("data-c")===c)});
+  e.fs.classList.remove("err");e.em.hidden=true;
+  if(c!=="conforme"){setTimeout(function(){try{e.ta.focus({preventScroll:true})}catch(x){}},0)}
+  progress();saveDraft();
+}
+function applyAnswerUI(id){
+  var a=state.answers[id],e=qEls[id];
+  Array.prototype.forEach.call(e.opts.children,function(l){var on=l.getAttribute("data-c")===a.r;l.classList.toggle("sel",on);l.firstChild.checked=on});
+  var show=!!(a.r&&a.r!=="conforme");e.jw.hidden=e.pw.hidden=!show;e.ta.value=a.j||"";renderThumbs(id);
+}
+
+/* ---------- fotos ---------- */
+async function shrink(file){
+  var bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}
+  catch(e){bmp=await new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+  var s=Math.min(1,1280/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+  c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.7);
+}
+async function addPhoto(id,file){
+  var a=state.answers[id];
+  if(a.f.length>=MAX_FOTOS){showErrBar("Cada item aceita até "+MAX_FOTOS+" fotos.");return}
+  var e=qEls[id];e.fbtn.disabled=true;e.fbtn.textContent="Processando foto…";
+  try{a.f.push(await shrink(file));renderThumbs(id)}catch(x){showErrBar("Não foi possível ler essa foto. Tente outra.")}
+  e.fbtn.disabled=false;renderThumbs(id);
+}
+function renderThumbs(id){
+  var a=state.answers[id],e=qEls[id];e.thumbs.textContent="";
+  a.f.forEach(function(src,i){
+    var img=h("img",{alt:"Foto "+(i+1)+" do item "+id});img.src=src;
+    img.addEventListener("click",function(){img.classList.toggle("big")});
+    var rm=h("button",{type:"button","aria-label":"Remover foto "+(i+1),text:"×"});
+    rm.addEventListener("click",function(){a.f.splice(i,1);renderThumbs(id)});
+    e.thumbs.appendChild(h("div",{cls:"thumb"},[img,rm]));
+  });
+  e.fbtn.textContent=a.f.length>=MAX_FOTOS?"Limite de fotos atingido":"Adicionar foto (opcional)";
+  e.fbtn.disabled=a.f.length>=MAX_FOTOS;
+}
+
+/* ---------- identificação ---------- */
+function fillSelects(){
+  var a=$("inAuditor");a.appendChild(h("option",{value:"",text:"Selecione seu nome"}));
+  AUDITORES.forEach(function(n){a.appendChild(h("option",{value:n,text:n}))});
+  var u=$("inUnid");UNIDADES.forEach(function(x){u.appendChild(h("option",{value:x,text:x}))});
+  var s=$("inSetor");s.appendChild(h("option",{value:"",text:"Selecione o setor / rua"}));
+  SETORES.forEach(function(x){s.appendChild(h("option",{value:String(x.id),text:setorLabel(x)}))});
+  var f=$("fltSetor");f.appendChild(h("option",{value:"",text:"Todos os setores"}));
+  SETORES.forEach(function(x){f.appendChild(h("option",{value:String(x.id),text:x.setor}))});
+}
+function setSetor(id,fromUser){
+  state.setorId=id||null;$("inSetor").value=id?String(id):"";
+  var s=id?SETOR_BY_ID[id]:null;
+  $("roResp").textContent=s?s.resp.join(" / "):"Escolha o setor";
+  var dl=$("dlLoc");dl.textContent="";
+  if(s&&s.id===5)LOCS.forEach(function(c){dl.appendChild(h("option",{value:c}))});
+  if(fromUser)$("inLoc").value="";
+  if(s&&!state.palletTouched)$("inPallet").checked=!!s.pallet;
+  updateDesig();applyPallet();progress();saveDraft();
+}
+function updateDesig(){
+  var n=$("noteDesig"),s=state.setorId?SETOR_BY_ID[state.setorId]:null,a=$("inAuditor").value;
+  if(!s){n.hidden=true;return}
+  if(!s.aud){n.textContent="Este setor ainda não tem auditor designado (A definir).";n.hidden=false;return}
+  if(a&&a!==s.aud){n.textContent="Auditor designado para este setor: "+s.aud+". A auditoria será registrada com você como auditor.";n.hidden=false;return}
+  n.hidden=true;
+}
+function palletOn(){return $("inPallet").checked}
+function applyPallet(){$("sec-PP").hidden=!palletOn()}
+function activeIds(){return QORDER.filter(function(id){return palletOn()||!QMAP[id].sec.pallet})}
+
+/* ---------- progresso ---------- */
+function counts(){
+  var ids=activeIds(),ans=0,miss=0;
+  ids.forEach(function(id){var a=state.answers[id];if(a.r){ans++;if(a.r!=="conforme"&&a.j.trim().length<MIN_JUST)miss++}});
+  return {total:ids.length,ans:ans,miss:miss};
+}
+function progress(){
+  var c=counts(),t=$("progTxt");t.textContent="";
+  t.appendChild(h("b",{text:c.ans+" de "+c.total}));
+  t.appendChild(document.createTextNode(" respondidas"+(c.miss?" · "+c.miss+(c.miss===1?" justificativa pendente":" justificativas pendentes"):"")));
+  $("progBar").style.width=(c.total?Math.round(c.ans*100/c.total):0)+"%";
+}
+
+/* ---------- rascunho (somente texto; fotos não entram) ---------- */
+var draftTimer=null;
+function saveDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(function(){
+    var ans={};QORDER.forEach(function(id){var a=state.answers[id];if(a.r)ans[id]={r:a.r,j:a.j}});
+    lsSet(DRAFT_KEY,JSON.stringify({auditor:$("inAuditor").value,unid:$("inUnid").value,setor:state.setorId,loc:$("inLoc").value,pallet:palletOn(),palletTouched:state.palletTouched,inicio:$("inInicio").value,fim:$("inFim").value,feed:$("inFeed").value,answers:ans}));
+  },400);
+}
+function restoreDraft(){
+  var raw=lsGet(DRAFT_KEY);if(!raw)return false;
+  try{
+    var d=JSON.parse(raw),any=false;
+    QORDER.forEach(function(id){var a=d.answers&&d.answers[id];if(a&&a.r){state.answers[id]={r:a.r,j:a.j||"",f:[]};any=true;applyAnswerUI(id)}});
+    if(d.auditor&&AUDITORES.indexOf(d.auditor)>=0)$("inAuditor").value=d.auditor;
+    if(d.unid&&UNIDADES.indexOf(d.unid)>=0)$("inUnid").value=d.unid;
+    if(d.inicio)$("inInicio").value=d.inicio;if(d.fim)$("inFim").value=d.fim;if(d.feed)$("inFeed").value=d.feed;
+    state.palletTouched=!!d.palletTouched;
+    if(d.setor&&SETOR_BY_ID[d.setor]){setSetor(d.setor,false);$("inLoc").value=d.loc||"";if(d.palletTouched){$("inPallet").checked=!!d.pallet;applyPallet()}}
+    updateDesig();
+    return any;
+  }catch(e){return false}
+}
+function clearDraft(){lsDel(DRAFT_KEY)}
+
+/* ---------- validação e envio ---------- */
+function markField(wrapId,msg){var w=$(wrapId);w.classList.add("err");var old=w.querySelector(".err-msg");if(old)old.remove();w.appendChild(h("div",{cls:"err-msg",text:msg}))}
+function clearFieldErrors(){Array.prototype.forEach.call(document.querySelectorAll(".f.err"),function(w){w.classList.remove("err");var m=w.querySelector(".err-msg");if(m)m.remove()})}
+function validate(){
+  clearFieldErrors();var firstEl=null,n=0;
+  function bad(el){n++;if(!firstEl)firstEl=el}
+  var inicio=$("inInicio").value;
+  if(!inicio){markField("fInicio","Informe a data e o horário de início.");bad($("fInicio"))}
+  if(!$("inAuditor").value){markField("fAuditor","Escolha seu nome na lista.");bad($("fAuditor"))}
+  if(!$("inUnid").value){markField("fUnid","Escolha a unidade.");bad($("fUnid"))}
+  if(!state.setorId){markField("fSetor","Escolha o setor / rua auditado.");bad($("fSetor"))}
+  var loc=$("inLoc").value.trim().toUpperCase();
+  if(loc&&state.setorId===5&&LOCS.indexOf(loc)<0){markField("fLoc","Essa locação não existe nas ruas 70 e 71.");bad($("fLoc"))}
+  var fim=$("inFim").value;
+  if(fim&&inicio&&new Date(fim)<new Date(inicio)){markField("fFim","O término não pode ser antes do início.");bad($("fFim"))}
+  activeIds().forEach(function(id){
+    var a=state.answers[id],e=qEls[id];e.fs.classList.remove("err");e.em.hidden=true;e.ta.classList.remove("err");
+    if(!a.r){e.fs.classList.add("err");e.em.textContent="Escolha uma resposta.";e.em.hidden=false;bad(e.fs)}
+    else if(a.r!=="conforme"&&a.j.trim().length<MIN_JUST){e.fs.classList.add("err");e.ta.classList.add("err");e.em.textContent="Descreva o desvio na observação (mínimo "+MIN_JUST+" caracteres).";e.em.hidden=false;bad(e.fs)}
+  });
+  if(firstEl)firstEl.scrollIntoView({behavior:"smooth",block:"center"});
+  return n===0;
+}
+function newId(sid){var r=Math.random().toString(36).slice(2,6);return localDate(new Date())+"_s"+sid+"_"+Date.now().toString(36).slice(-4)+r}
+function buildDoc(){
+  var now=new Date(),inicio=new Date($("inInicio").value),fimV=$("inFim").value,fim=fimV?new Date(fimV):now;
+  var ids=activeIds(),resp={},photos=[],cnt={conforme:0,parcial:0,nao_conforme:0,critico:0,outros:0};
+  ids.forEach(function(id){
+    var a=state.answers[id];
+    resp[id]={resposta:a.r,justificativa:a.r==="conforme"?"":a.j.trim(),fotos:[]};cnt[a.r]++;
+    if(a.r!=="conforme")a.f.forEach(function(src,i){photos.push({qid:id,n:i+1,data:src})});
+  });
+  var s=SETOR_BY_ID[state.setorId],total=ids.length,des=total-cnt.conforme,loc=$("inLoc").value.trim().toUpperCase(),id=newId(s.id);
+  return {id:id,photos:photos,doc:{
+    schemaVersion:SCHEMA,formulario:FORM_VERSION,unidade:$("inUnid").value,setorId:s.id,setor:s.setor,ruasAtuacao:s.ruas,locacao:loc||null,
+    responsaveis:s.resp.slice(),auditor:$("inAuditor").value,auditorDesignado:s.aud,inicio:inicio.toISOString(),fim:fim.toISOString(),data:localDate(fim),
+    portaPallet:palletOn(),respostas:resp,
+    resumo:{total:total,conforme:cnt.conforme,parcial:cnt.parcial,nao_conforme:cnt.nao_conforme,critico:cnt.critico,outros:cnt.outros,desvios:des,pctConforme:pct(cnt.conforme/total)},
+    feedback:$("inFeed").value.trim(),criadoEm:now.toISOString()}};
+}
+function showErrBar(msg){var b=$("bnErr");b.textContent=msg;b.hidden=false;b.scrollIntoView({behavior:"smooth",block:"center"})}
+async function enviar(){
+  if(state.sending)return;
+  if(!validate())return;
+  state.sending=true;var btn=$("btnEnviar");btn.disabled=true;btn.textContent="Enviando…";
+  var b=buildDoc();
+  try{
+    await state.store.save(b.id,b.doc,b.photos);
+    lsSet("prumo-auditor",$("inAuditor").value);
+    clearDraft();$("bnErr").hidden=true;
+    showSent(b);
+  }catch(e){
+    var code=e&&e.code,msg="Não foi possível enviar. Seus dados continuam na tela, tente de novo.";
+    if(code==="invalid_argument")msg="O servidor recusou o envio por falta de permissão. Avise o Kelvin.";
+    else if(code==="conflict")msg="Esta auditoria já foi enviada.";
+    else if(code==="upload")msg="Não foi possível enviar as fotos. Seus dados continuam na tela; confira a internet e tente de novo.";
+    else if(code==="quota")msg="O armazenamento deste navegador está cheio. Remova fotos ou exporte e limpe as auditorias de teste.";
+    else if(code==="unavailable")msg="Sem conexão com o servidor. Seus dados continuam na tela; confira a internet e envie de novo.";
+    showErrBar(msg);
+  }finally{state.sending=false;btn.disabled=false;btn.textContent="Enviar auditoria"}
+}
+
+/* ---------- telas ---------- */
+function show(view){
+  ["vNova","vEnv","vGestao"].forEach(function(v){$(v).hidden=(v!==view)});
+  $("bar").hidden=(view!=="vNova");
+  $("tabNova").setAttribute("aria-current",view!=="vGestao"?"true":"false");
+  $("tabGestao").setAttribute("aria-current",view==="vGestao"?"true":"false");
+  window.scrollTo(0,0);
+}
+function pill(c,txt){return h("span",{cls:"pill "+c,text:txt})}
+function shortOpt(c){return OPT_LABEL[c].split(" /")[0].split(" (")[0]}
+function showSent(b){
+  var r=b.doc.resumo,v=$("vEnv");v.textContent="";
+  var card=h("div",{cls:"card"});
+  card.appendChild(h("h2",{text:"Auditoria enviada"}));
+  card.appendChild(h("p",{cls:"sub",style:"margin-top:6px",text:b.doc.setor+" · "+b.doc.ruasAtuacao+(b.doc.locacao?" · "+b.doc.locacao:"")+" · "+fmt(b.doc.fim)}));
+  card.appendChild(h("p",{cls:"sub",text:"Auditor: "+b.doc.auditor+" · Responsável: "+b.doc.responsaveis.join(" / ")}));
+  card.appendChild(h("div",{cls:"stats",style:"margin-top:14px"},[
+    h("div",null,[h("b",{text:String(r.desvios)}),h("span",{text:"desvios registrados"})]),
+    h("div",null,[h("b",{text:String(r.total)}),h("span",{text:"itens avaliados"})]),
+    h("div",null,[h("b",{text:String(b.photos.length)}),h("span",{text:"fotos anexadas"})])]));
+  var pills=h("div",{cls:"row",style:"margin-top:12px"});
+  OPCOES.forEach(function(o){if(r[o.c])pills.appendChild(pill(o.c,r[o.c]+" · "+shortOpt(o.c)))});
+  card.appendChild(pills);
+  card.appendChild(h("p",{cls:"sub",style:"margin-top:12px;font-size:.85rem",text:"Registro "+b.id}));
+  card.appendChild(h("p",{cls:"by",style:"margin-top:14px"},["Desenvolvido por ",h("b",{text:"Kelvin Barbosa"})]));
+  var n=h("button",{type:"button",cls:"btn",style:"margin-top:12px",text:"Nova auditoria"});n.addEventListener("click",resetForm);
+  card.appendChild(n);v.appendChild(card);show("vEnv");
+}
+function resetForm(){
+  QORDER.forEach(function(id){state.answers[id]={r:null,j:"",f:[]};applyAnswerUI(id);qEls[id].fs.classList.remove("err");qEls[id].em.hidden=true});
+  $("inInicio").value=toLocalInput(new Date());$("inFim").value="";$("inFeed").value="";$("inLoc").value="";
+  clearFieldErrors();progress();
+  if(location.hash!==""&&location.hash!=="#nova")location.hash="nova";else show("vNova");
+}
+
+/* ---------- armazenamento: local (navegador) ou Supabase ---------- */
+var LOCAL_KEY="prumo-auditorias-v2";
+function toRow(id,d){return {id:id,schema_version:d.schemaVersion,formulario:d.formulario,unidade:d.unidade,setor_id:d.setorId,setor:d.setor,ruas_atuacao:d.ruasAtuacao,locacao:d.locacao,responsaveis:d.responsaveis.join(" / "),auditor:d.auditor,auditor_designado:d.auditorDesignado,inicio:d.inicio,fim:d.fim,data:d.data,porta_pallet:d.portaPallet,desvios:d.resumo.desvios,pct_conforme:d.resumo.pctConforme,feedback:d.feedback||null,respostas:d.respostas,resumo:d.resumo}}
+function fromRow(r){return {id:r.id,schemaVersion:r.schema_version,formulario:r.formulario,unidade:r.unidade,setorId:r.setor_id,setor:r.setor,ruasAtuacao:r.ruas_atuacao,locacao:r.locacao,responsaveis:String(r.responsaveis||"").split(" / "),auditor:r.auditor,auditorDesignado:r.auditor_designado,inicio:r.inicio,fim:r.fim,data:r.data,portaPallet:r.porta_pallet,respostas:r.respostas,resumo:r.resumo,feedback:r.feedback||""}}
+function makeStore(){
+  if(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY){
+    var root=String(CFG.SUPABASE_URL).replace(/\/+$/,""),key=CFG.SUPABASE_KEY,isJwt=/^eyJ/.test(key);
+    var hd=function(token,extra){var o={"apikey":key},t=token||(isJwt?key:null);if(t)o.Authorization="Bearer "+t;return Object.assign(o,extra||{})};
+    return {kind:"supabase",
+      save:async function(id,d,photos){
+        for(var i=0;i<photos.length;i++){
+          var p=photos[i],path=id+"/"+p.qid+"-"+p.n+".jpg",r;
+          try{var blob=await (await fetch(p.data)).blob();r=await fetch(root+"/storage/v1/object/evidencias/"+path,{method:"POST",headers:hd(null,{"Content-Type":"image/jpeg","x-upsert":"false"}),body:blob})}catch(e){throw {code:"upload"}}
+          if(!r.ok)throw {code:"upload"};
+          d.respostas[p.qid].fotos.push(path);
+        }
+        var q;
+        try{q=await fetch(root+"/rest/v1/auditorias",{method:"POST",headers:hd(null,{"Content-Type":"application/json","Prefer":"return=minimal"}),body:JSON.stringify(toRow(id,d))})}catch(e){throw {code:"unavailable"}}
+        if(q.ok)return;
+        if(q.status===401||q.status===403)throw {code:"invalid_argument"};
+        if(q.status===409)throw {code:"conflict"};
+        throw {code:"unavailable"};
+      },
+      login:async function(email,pwd){
+        var r;
+        try{r=await fetch(root+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pwd})})}catch(e){throw {code:"unavailable"}}
+        if(r.status===400||r.status===401)throw {code:"credenciais"};
+        if(!r.ok)throw {code:"unavailable"};
+        var j=await r.json();return {token:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000};
+      },
+      list:async function(token){
+        var r;
+        try{r=await fetch(root+"/rest/v1/auditorias?select=*&order=fim.desc&limit=1000",{headers:hd(token)})}catch(e){throw {code:"unavailable"}}
+        if(r.status===401||r.status===403)throw {code:"denied"};
+        if(!r.ok)throw {code:"unavailable"};
+        return (await r.json()).map(fromRow);
+      },
+      photoUrl:async function(path,token){
+        var r=await fetch(root+"/storage/v1/object/authenticated/evidencias/"+path,{headers:hd(token)});
+        if(!r.ok)throw {code:"foto"};return URL.createObjectURL(await r.blob());
+      }};
+  }
+  function read(){try{return JSON.parse(localStorage.getItem(LOCAL_KEY)||"[]")}catch(e){return []}}
+  return {kind:"local",
+    save:async function(id,d,photos){
+      photos.forEach(function(p){d.respostas[p.qid].fotos.push(p.data)});
+      var l=read();l.push(Object.assign({id:id},d));
+      try{localStorage.setItem(LOCAL_KEY,JSON.stringify(l))}catch(e){throw {code:"quota"}}
+    },
+    login:async function(email,pwd){if(pwd!==PIN_DEMO)throw {code:"credenciais"};return {token:"local",exp:Date.now()+36e5}},
+    list:async function(){return read()},
+    photoUrl:async function(p){return p}};
+}
+
+/* ---------- gestão: login e painel ---------- */
+function setSession(s){state.token=s?s.token:null;state.auth=!!s;if(s)ssSet("prumo-sess",JSON.stringify(s));else ssDel("prumo-sess")}
+function restoreSession(){
+  var raw=ssGet("prumo-sess");if(!raw)return;
+  try{var s=JSON.parse(raw);if(s&&s.exp>Date.now()&&state.store.kind==="supabase"){state.token=s.token;state.auth=true}}catch(e){}
+}
+function openGestao(){
+  show("vGestao");
+  if(state.auth)loadPanel();else{$("gLogin").hidden=false;$("gPanel").hidden=true}
+}
+async function doLogin(){
+  var m=$("gMsg"),btn=$("gBtn"),pwd=$("gPwd").value,email=$("gEmail").value.trim();
+  m.hidden=true;
+  if(state.store.kind==="supabase"&&!email){m.textContent="Informe o e-mail do gestor.";m.hidden=false;return}
+  if(!pwd){m.textContent="Informe a senha.";m.hidden=false;return}
+  btn.disabled=true;btn.textContent="Entrando…";
+  try{setSession(await state.store.login(email,pwd));$("gPwd").value="";loadPanel()}
+  catch(e){m.textContent=e&&e.code==="credenciais"?"E-mail ou senha incorretos.":"Não foi possível entrar. Confira a internet e tente de novo.";m.hidden=false}
+  finally{btn.disabled=false;btn.textContent="Entrar"}
+}
+function logout(){setSession(null);state.docs=[];$("gPanel").hidden=true;$("gLogin").hidden=false}
+async function loadPanel(){
+  $("gLogin").hidden=true;$("gPanel").hidden=false;$("gStatus").textContent="Carregando auditorias…";
+  try{state.docs=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});$("gStatus").textContent="";renderPanel()}
+  catch(e){
+    if(e&&e.code==="denied"){logout();var m=$("gMsg");m.textContent="Este usuário não tem permissão de gestor. Peça ao Kelvin para incluir seu e-mail na tabela gestores.";m.hidden=false}
+    else $("gStatus").textContent="Não foi possível carregar as auditorias agora."
+  }
+}
+function filtered(ignoreSetor){
+  var sid=$("fltSetor").value,days=parseInt($("fltPeriodo").value,10)||0,lim=days?Date.now()-days*864e5:0;
+  return state.docs.filter(function(d){return (ignoreSetor||!sid||String(d.setorId)===sid)&&(!lim||new Date(d.fim).getTime()>=lim)});
+}
+function scoreOf(d,ids){
+  var s=0,n=0;(ids||Object.keys(d.respostas)).forEach(function(id){var r=d.respostas[id];if(r){s+=PONTOS[r.resposta]||0;n++}});return {s:s,n:n};
+}
+function notaTxt(x){return x.n?pct(x.s/x.n)+"%":"–"}
+function renderPanel(){
+  var docs=filtered(false),all=filtered(true);
+  var tot={s:0,n:0,conf:0,des:0,crit:0};
+  docs.forEach(function(d){var x=scoreOf(d);tot.s+=x.s;tot.n+=x.n;tot.conf+=d.resumo.conforme;tot.des+=d.resumo.desvios;tot.crit+=d.resumo.critico||0});
+  var k=$("gKpis");k.textContent="";
+  [[String(docs.length),"auditorias"],[tot.n?pct(tot.s/tot.n)+"%":"–","nota geral"],[tot.n?pct(tot.conf/tot.n)+"%":"–","itens conformes"],[String(tot.des),"desvios"],[String(tot.crit),"críticos"]].forEach(function(p){k.appendChild(h("div",{cls:"kpi"},[h("b",{text:p[0]}),h("span",{text:p[1]})]))});
+  /* senso */
+  var gs=$("gSensos");gs.textContent="";
+  if(!docs.length)gs.appendChild(h("p",{cls:"sub",text:"Sem auditorias neste filtro."}));
+  SECOES.forEach(function(s){
+    var ids=s.it.map(function(q){return q[0]}),a={s:0,n:0};
+    docs.forEach(function(d){var x=scoreOf(d,ids);a.s+=x.s;a.n+=x.n});
+    if(!a.n)return;
+    var v=pct(a.s/a.n);
+    gs.appendChild(h("div",{cls:"barrow"},[h("span",{text:s.pallet?"Porta-pallet":s.ord+" "+s.nome}),h("div",{cls:"track"},[h("i",{style:"width:"+v+"%"})]),h("b",{text:v+"%"})]));
+  });
+  /* setores */
+  var gt=$("gSetores");gt.textContent="";
+  var by={};docs.forEach(function(d){(by[d.setorId]=by[d.setorId]||[]).push(d)});
+  var rows=Object.keys(by).map(function(id){
+    var l=by[id],t={s:0,n:0,des:0,cr:0,last:""};
+    l.forEach(function(d){var x=scoreOf(d);t.s+=x.s;t.n+=x.n;t.des+=d.resumo.desvios;t.cr+=d.resumo.critico||0;if(d.fim>t.last)t.last=d.fim});
+    return {id:id,n:l.length,nota:t.n?t.s/t.n:0,des:t.des,cr:t.cr,last:t.last};
+  }).sort(function(a,b){return a.nota-b.nota});
+  if(rows.length){
+    var tb=h("tbody");rows.forEach(function(r){var s=SETOR_BY_ID[r.id];tb.appendChild(h("tr",null,[h("td",{text:s?s.setor:"Setor "+r.id}),h("td",{text:String(r.n)}),h("td",{text:pct(r.nota)+"%"}),h("td",{text:String(r.des)}),h("td",{text:String(r.cr)}),h("td",{text:fmtD(r.last)})]))});
+    gt.appendChild(h("table",null,[h("thead",null,[h("tr",null,["Setor","Aud.","Nota","Desvios","Críticos","Última"].map(function(x){return h("th",{text:x})}))]),tb]));
+  }else gt.appendChild(h("p",{cls:"sub",text:"Sem auditorias neste filtro."}));
+  var seen={};all.forEach(function(d){seen[d.setorId]=1});
+  var miss=SETORES.filter(function(s){return !seen[s.id]});
+  $("gSemAud").textContent=miss.length?"Sem auditoria no período: "+miss.map(function(s){return s.setor}).join(", ")+".":"Todos os setores foram auditados no período.";
+  renderTrend(docs);
+  /* itens mais reprovados */
+  var cnt={};docs.forEach(function(d){Object.keys(d.respostas).forEach(function(id){if(d.respostas[id].resposta!=="conforme")cnt[id]=(cnt[id]||0)+1})});
+  var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,5),gp=$("gTop");gp.textContent="";
+  if(!top.length)gp.appendChild(h("p",{cls:"sub",text:"Nenhum desvio no filtro."}));
+  top.forEach(function(id){gp.appendChild(h("div",{cls:"toprow"},[h("span",{cls:"code",text:id}),h("span",{text:QMAP[id]?QMAP[id].texto:id}),h("b",{text:cnt[id]+"×"})]))});
+  renderList(docs);
+}
+function renderTrend(docs){
+  var box=$("gTrend");box.textContent="";
+  var pts=docs.slice().sort(function(a,b){return a.fim<b.fim?-1:1}).slice(-15).map(function(d){var x=scoreOf(d);return {t:d.fim,v:x.n?x.s/x.n*100:0}});
+  if(pts.length<2){box.appendChild(h("p",{cls:"sub",text:"A tendência aparece a partir de 2 auditorias no filtro."}));return}
+  var W=320,H=150,L=34,R=10,T=10,B=24,ns="http://www.w3.org/2000/svg";
+  var svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("class","trend");svg.setAttribute("role","img");svg.setAttribute("aria-label","Nota por auditoria ao longo do tempo");
+  function el(n,a,t){var e=document.createElementNS(ns,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e}
+  var X=function(i){return L+i*(W-L-R)/(pts.length-1)},Y=function(v){return T+(100-v)*(H-T-B)/100};
+  [0,50,100].forEach(function(g){el("line",{x1:L,x2:W-R,y1:Y(g),y2:Y(g),"class":"gr"});el("text",{x:L-6,y:Y(g)+4,"text-anchor":"end"},g+"%")});
+  el("polyline",{points:pts.map(function(p,i){return X(i)+","+Y(p.v)}).join(" "),"class":"ln"});
+  pts.forEach(function(p,i){el("circle",{cx:X(i),cy:Y(p.v),r:3.5,"class":"pt"})});
+  el("text",{x:L,y:H-6,"text-anchor":"start"},fmtD(pts[0].t));
+  el("text",{x:W-R,y:H-6,"text-anchor":"end"},fmtD(pts[pts.length-1].t));
+  box.appendChild(svg);
+}
+function renderList(docs){
+  var list=$("gList");list.textContent="";
+  if(!docs.length){list.appendChild(h("div",{cls:"card sub",text:"Nenhuma auditoria neste filtro."}));return}
+  docs.slice(0,40).forEach(function(d){
+    var x=scoreOf(d),det=h("details",{cls:"aud"}),sm=h("summary");
+    sm.appendChild(h("div",null,[h("b",{text:d.setor+" · "+d.ruasAtuacao+(d.locacao?" · "+d.locacao:"")}),h("div",{cls:"sub",style:"font-size:.85rem",text:fmt(d.fim)+" · "+d.auditor})]));
+    sm.appendChild(h("div",{cls:"row"},[pill(d.resumo.desvios?"nao_conforme":"conforme",d.resumo.desvios+(d.resumo.desvios===1?" desvio":" desvios")),pill("conforme","nota "+notaTxt(x))]));
+    det.appendChild(sm);
+    var body=h("div",{cls:"aud-body"});
+    body.appendChild(h("p",{cls:"sub",style:"font-size:.85rem;margin-bottom:8px",text:"Responsável: "+(d.responsaveis||[]).join(" / ")+" · Unidade "+d.unidade+" · Início "+fmt(d.inicio)}));
+    var devs=QORDER.filter(function(id){return d.respostas[id]&&d.respostas[id].resposta!=="conforme"});
+    if(!devs.length)body.appendChild(h("p",{text:"Nenhum desvio registrado."}));
+    else{
+      var tb=h("tbody");
+      devs.forEach(function(id){
+        var r=d.respostas[id],fc=h("td"),tr=h("tr",null,[h("td",{cls:"m",text:id}),h("td",{text:QMAP[id].texto}),h("td",null,[pill(r.resposta,shortOpt(r.resposta))]),h("td",{text:r.justificativa}),fc]);
+        (r.fotos||[]).forEach(function(p){
+          var img=h("img",{cls:"gimg",alt:"Evidência do item "+id,loading:"lazy"});fc.appendChild(img);
+          det.addEventListener("toggle",function once(){if(!det.open)return;det.removeEventListener("toggle",once);state.store.photoUrl(p,state.token).then(function(u){img.src=u}).catch(function(){img.replaceWith(h("span",{cls:"sub",text:"Foto indisponível"}))})});
+          img.addEventListener("click",function(){img.classList.toggle("big")});
+        });
+        tb.appendChild(tr);
+      });
+      var wrap=h("div",{cls:"scroll"},[h("table",null,[h("thead",null,[h("tr",null,["Item","Pergunta","Resposta","Justificativa","Fotos"].map(function(t){return h("th",{text:t})}))]),tb])]);
+      body.appendChild(wrap);
+    }
+    if(d.feedback)body.appendChild(h("p",{cls:"sub",style:"margin-top:8px;font-size:.85rem",text:"Feedback do formulário: "+d.feedback}));
+    det.appendChild(body);list.appendChild(det);
+  });
+}
+function csvEsc(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}
+function buildCsv(docs){
+  var head=["auditoria_id","data","inicio","fim","unidade","setor_id","setor","ruas_atuacao","locacao","responsaveis","auditor","auditor_designado","senso","item","pergunta","resposta","pontos","justificativa","qtd_fotos"];
+  var lines=[head.map(csvEsc).join(";")];
+  docs.forEach(function(d){
+    QORDER.forEach(function(id){
+      var r=d.respostas&&d.respostas[id];if(!r)return;var s=QMAP[id].sec;
+      lines.push([d.id,d.data,d.inicio,d.fim,d.unidade,d.setorId,d.setor,d.ruasAtuacao,d.locacao||"",(d.responsaveis||[]).join(" / "),d.auditor,d.auditorDesignado||"",s.ord+" "+s.nome,id,QMAP[id].texto,OPT_LABEL[r.resposta],PONTOS[r.resposta],r.justificativa,(r.fotos||[]).length].map(csvEsc).join(";"));
+    });
+  });
+  return "﻿"+lines.join("\r\n");
+}
+async function saveFile(name,text){
+  var dl=null;try{if(window.claude&&claude.use)dl=await claude.use("downloads")}catch(e){}
+  if(dl){await dl.save({filename:name,data:text});return}
+  var url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},2000);
+}
+async function exportCsv(){
+  var m=$("csvMsg");m.hidden=false;var docs=filtered(false);
+  if(!docs.length){m.textContent="Não há auditorias para exportar.";return}
+  try{await saveFile("auditorias-5s-"+localDate(new Date())+".csv",buildCsv(docs));m.textContent="Arquivo gerado com "+docs.length+" auditorias. Abra no Excel; o separador é ponto e vírgula."}
+  catch(e){m.textContent=(e&&e.code==="declined")?"Exportação cancelada.":"Não foi possível salvar o arquivo."}
+}
+
+/* ---------- rotas por hash ---------- */
+function route(){
+  var hs=location.hash.replace("#","");
+  if(hs==="gestao"){openGestao();return}
+  var m=/^setor-(\d+)$/.exec(hs);
+  if(m&&SETOR_BY_ID[m[1]]&&!state.setorId)setSetor(parseInt(m[1],10),true);
+  show("vNova");
+}
+
+/* ---------- início ---------- */
+function init(){
+  buildSections();fillSelects();
+  state.store=makeStore();restoreSession();
+  $("inInicio").value=toLocalInput(new Date());
+  var last=lsGet("prumo-auditor");if(last&&AUDITORES.indexOf(last)>=0)$("inAuditor").value=last;
+  $("inSetor").addEventListener("change",function(){setSetor(parseInt($("inSetor").value,10)||null,true)});
+  $("inAuditor").addEventListener("change",function(){updateDesig();saveDraft()});
+  $("inPallet").addEventListener("change",function(){state.palletTouched=true;applyPallet();progress();saveDraft()});
+  ["inUnid","inLoc","inInicio","inFim","inFeed"].forEach(function(id){$(id).addEventListener("input",saveDraft);$(id).addEventListener("change",saveDraft)});
+  $("btnEnviar").addEventListener("click",enviar);
+  $("tabNova").addEventListener("click",function(){if(location.hash==="#nova"||location.hash==="")show("vNova");else location.hash="nova"});
+  $("tabGestao").addEventListener("click",function(){if(location.hash==="#gestao")openGestao();else location.hash="gestao"});
+  $("fltSetor").addEventListener("change",renderPanel);$("fltPeriodo").addEventListener("change",renderPanel);
+  $("btnCsv").addEventListener("click",exportCsv);$("btnSair").addEventListener("click",logout);
+  $("gBtn").addEventListener("click",doLogin);
+  $("gPwd").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
+  $("gEmail").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
+  $("btnDiscard").addEventListener("click",function(){clearTimeout(draftTimer);clearDraft();location.hash="nova";location.reload()});
+  var isLocal=state.store.kind==="local";
+  $("gEmailWrap").hidden=isLocal;
+  $("gLoginHint").textContent=isLocal?"Modo demonstração: a senha de teste é "+PIN_DEMO+". No modo Supabase o acesso exige o e-mail e a senha de um gestor cadastrado.":"Acesso restrito aos gestores cadastrados. Os auditores não têm acesso a esta área.";
+  if(isLocal){var bn=$("bnMode");bn.textContent="Modo local: as auditorias ficam salvas só neste navegador. Para centralizar os dados, configure o Supabase no arquivo config.js.";bn.hidden=false}
+  setSetor(null,false);applyPallet();
+  var restored=restoreDraft();$("bnDraft").hidden=!restored;
+  progress();route();window.addEventListener("hashchange",route);
+}
+init();
+})();
+
+</script>
+</body></html>
