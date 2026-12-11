@@ -160,7 +160,6 @@ td{word-break:normal;overflow-wrap:anywhere}
       <label class="f" id="fAuditor"><span>2. Auditor</span><select id="inAuditor"></select></label>
       <label class="f" id="fUnid"><span>3. Unidade</span><select id="inUnid"></select></label>
       <label class="f" id="fSetor"><span>4. Setor / Rua auditado</span><select id="inSetor"></select></label>
-      <div class="f" id="fResp"><span style="font-weight:500;font-size:.9rem">5. Responsável pela correção</span><div class="ro" id="roResp">Escolha o setor</div></div>
       <div id="noteDesig" class="banner warn span2" hidden></div>
     </div>
   </div>
@@ -418,7 +417,6 @@ function fillSelects(){
 function setSetor(id,fromUser){
   state.setorId=id||null;$("inSetor").value=id?String(id):"";
   var s=id?SETOR_BY_ID[id]:null;
-  $("roResp").textContent=s?s.resp.join(" / "):"Escolha o setor";
   updateDesig();progress();saveDraft();
 }
 function updateDesig(){
@@ -568,7 +566,7 @@ function showSent(b){
   var card=h("div",{cls:"card"});
   card.appendChild(h("h2",{text:"Auditoria enviada"}));
   card.appendChild(h("p",{cls:"sub",style:"margin-top:6px",text:b.doc.setor+" · "+b.doc.ruasAtuacao+" · rua das locações "+b.doc.ruaLocacao+" · "+fmt(b.doc.fim)}));
-  card.appendChild(h("p",{cls:"sub",text:"Auditor: "+b.doc.auditor+" · Responsável: "+b.doc.responsaveis.join(" / ")}));
+  card.appendChild(h("p",{cls:"sub",text:"Auditor: "+b.doc.auditor}));
   card.appendChild(h("div",{cls:"stats",style:"margin-top:14px"},[
     h("div",null,[h("b",{text:String(r.desvios)}),h("span",{text:"desvios registrados"})]),
     h("div",null,[h("b",{text:String(r.total)}),h("span",{text:"itens avaliados"})]),
