@@ -138,6 +138,8 @@ td{word-break:normal;overflow-wrap:anywhere}
 .aud-body td:nth-child(2){min-width:220px}
 .aud-body td:nth-child(4){min-width:160px}
 #gSetores td:first-child{white-space:nowrap}
+.ruas-aud{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 8px;font-size:.92rem}
+.ruas-aud b{font:700 1.05rem var(--disp);color:var(--ink)}
 
 #gPanel{display:flex;flex-direction:column;gap:16px;min-width:0}
 .g-per{margin:2px 0 0;font:600 .95rem var(--disp);color:var(--ink)}
@@ -368,6 +370,7 @@ function buildSections(){
     if(s.pallet){
       var rl=h("label",{cls:"f",id:"fRuaLoc",style:"margin:6px 0 4px"},[h("span",{text:"Informe a rua auditada (locações)"}),h("input",{type:"text",id:"inRuaLoc",list:"dlRuas",autocomplete:"off",autocapitalize:"characters",placeholder:"Digite ou escolha a rua. Ex.: 70"})]);
       var dr=h("datalist",{id:"dlRuas"});RUAS_LOC.forEach(function(r){dr.appendChild(h("option",{value:r}))});
+      card.appendChild(h("div",{cls:"ruas-aud",id:"ruasAud",role:"status"}));
       card.appendChild(rl);card.appendChild(dr);card.appendChild(h("datalist",{id:"dlLocs"}));
     }
     s.it.forEach(function(q){
@@ -467,7 +470,14 @@ function fillSelects(){
 function setSetor(id,fromUser){
   state.setorId=id||null;$("inSetor").value=id?String(id):"";
   var s=id?SETOR_BY_ID[id]:null;
-  updateDesig();progress();saveDraft();
+  updateDesig();updateRuasAud();progress();saveDraft();
+}
+function updateRuasAud(){
+  var box=$("ruasAud");if(!box)return;
+  var s=state.setorId?SETOR_BY_ID[state.setorId]:null;box.textContent="";
+  if(!s){box.appendChild(h("span",{cls:"sub",text:"Selecione o setor no início do formulário para ver quais ruas devem ser auditadas."}));return}
+  box.appendChild(h("span",{cls:"sub",text:"Ruas a auditar no setor "+s.setor+":"}));
+  box.appendChild(h("b",{text:s.ruas}));
 }
 var PART={"da":1,"de":1,"di":1,"do":1,"du":1,"das":1,"dos":1,"e":1};
 function normName(v){
