@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Prumo GHT</title>
-<meta name="claude:search" content="Prumo GHT: formulário de auditoria 5S + Safety e organização de estoque para um centro de distribuição. O auditor escolhe seu nome, o setor e a rua, responde as perguntas dos seis sensos e anexa fotos aos desvios. Uma área de gestão com senha mostra nota por senso e por setor, tendência, itens mais reprovados e evidências. Parece um checklist ou questionário de pesquisa com painel.">
+<meta name="claude:search" content="Prumo GHT: formulário de auditoria 5S + Safety e organização de estoque para um centro de distribuição. O auditor escolhe seu nome, o setor e a rua, responde as perguntas dos seis sensos e anexa fotos aos desvios. Uma área de gestão com senha mostra nota por senso, por setor e por rua contra a meta de 90%, gráficos mensais, setores pendentes, itens mais reprovados e evidências, com filtros por mês e ano. Parece um checklist ou questionário de pesquisa com painel.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Michroma&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -139,6 +139,51 @@ td{word-break:normal;overflow-wrap:anywhere}
 .aud-body td:nth-child(4){min-width:160px}
 #gSetores td:first-child{white-space:nowrap}
 
+#gPanel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.g-per{margin:2px 0 0;font:600 .95rem var(--disp);color:var(--ink)}
+.kpi em{display:block;font:600 .72rem var(--sans);font-style:normal;margin-top:2px}
+.kpi.ok b,.kpi.ok em{color:var(--ok)} .kpi.lo b,.kpi.lo em{color:var(--par)}
+.track{position:relative;overflow:visible}
+.track i{border-radius:5px}
+.track i.ok{background:var(--ok)} .track i.lo{background:var(--accent)}
+.track u.mk{position:absolute;left:90%;top:-3px;bottom:-3px;width:2px;background:var(--fg);opacity:.7;text-decoration:none}
+.barrow>small{grid-column:1/-1;margin-top:-2px}
+.barrow{grid-template-columns:minmax(90px,150px) minmax(0,1fr) 52px}
+details.rua{border-bottom:1px solid var(--line)}
+details.rua summary{cursor:pointer;list-style:none;padding:2px 0}
+details.rua summary::-webkit-details-marker{display:none}
+details.rua summary .barrow{grid-template-columns:minmax(90px,150px) minmax(0,1fr) 52px 52px}
+details.rua summary .barrow>small{grid-column:auto;margin:0;text-align:right}
+.rua-body{padding:4px 0 12px}
+.obs{border-top:1px solid var(--line);padding:9px 0;display:flex;flex-direction:column;gap:3px;font-size:.88rem}
+.obs-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.obs-q{font-size:.8rem}
+.rua-body .code{font:500 .78rem var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.m{font:500 .8rem var(--mono)}
+svg.trend{overflow:visible}
+svg.trend .meta{stroke:var(--fg);stroke-width:1.5;stroke-dasharray:6 4}
+svg.trend text.metat{fill:var(--fg);font-weight:600}
+svg.trend text.val{fill:var(--fg);font-weight:600;font-size:10.5px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+svg.trend text.sel{fill:var(--fg);font-weight:700}
+svg.trend rect.bk{fill:var(--ok)} svg.trend rect.bl{fill:var(--accent)}
+svg.trend circle.pk{fill:var(--ok);stroke:var(--surface);stroke-width:2} svg.trend circle.pl{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+@media (min-width:900px){
+  body.wide .top-in,body.wide main{max-width:1280px}
+  body.wide #gPanel{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+  body.wide #gPanel>*{grid-column:span 12}
+  body.wide .g-c6{grid-column:span 6!important} body.wide .g-c7{grid-column:span 7!important} body.wide .g-c5{grid-column:span 5!important}
+  body.wide .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  body.wide .hr>*{flex:0 1 220px}
+}
+@media print{
+  header.top,.noprint,.bar,.credit{display:none!important}
+  body{background:#fff}
+  main,.top-in{max-width:none!important}
+  .card{break-inside:avoid;box-shadow:none}
+  #gPanel{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+  .g-c6{grid-column:span 6!important} .g-c7{grid-column:span 7!important} .g-c5{grid-column:span 5!important}
+}
+
 </style></head><body>
 
 <header class="top"><div class="gut"><div class="top-in">
@@ -183,23 +228,29 @@ td{word-break:normal;overflow-wrap:anywhere}
     <div id="gMsg" class="banner bad" role="alert" hidden></div>
     <button type="button" class="btn" id="gBtn">Entrar</button>
   </div>
-  <div id="gPanel" hidden style="display:contents">
-    <div class="card">
-      <div class="rb"><h2>Painel de indicadores</h2><div class="row"><button type="button" class="btn sm" id="btnAtualizar">Atualizar</button><button type="button" class="btn ghost sm" id="btnSair">Sair</button></div></div>
-      <div class="hr" style="margin-top:12px">
+  <div id="gPanel" hidden>
+    <div class="card g-head">
+      <div class="rb"><div><h2>Painel de indicadores</h2><p class="g-per" id="gPeriodo"></p></div><div class="row noprint"><button type="button" class="btn sm" id="btnAtualizar">Atualizar</button><button type="button" class="btn ghost sm" id="btnPrint" hidden>Imprimir / PDF</button><button type="button" class="btn ghost sm" id="btnSair">Sair</button></div></div>
+      <div class="hr noprint" style="margin-top:12px">
+        <label class="f"><span>Mês</span><select id="fltMes"></select></label>
+        <label class="f"><span>Ano</span><select id="fltAno"></select></label>
         <label class="f"><span>Setor</span><select id="fltSetor"></select></label>
-        <label class="f"><span>Período</span><select id="fltPeriodo"><option value="0">Todo o histórico</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label>
       </div>
-      <p class="sub" id="gStatus" style="margin-top:8px;font-size:.85rem"></p>
+      <p class="sub noprint" id="gStatus" style="margin-top:8px;font-size:.85rem"></p>
       <div class="kpis" id="gKpis" style="margin-top:12px"></div>
     </div>
-    <div class="card"><div class="sec-h"><h3>Nota por senso</h3></div><div id="gSensos"></div><p class="sub" style="font-size:.8rem;margin-top:8px">Pontuação proposta: Conforme 1, Parcial 0,5, demais 0. A escala será ajustada conforme a regra oficial do 5S.</p></div>
-    <div class="card"><div class="sec-h"><h3>Nota por setor</h3></div><div class="scroll" id="gSetores"></div><p class="sub" id="gSemAud" style="margin-top:10px;font-size:.88rem"></p></div>
-    <div class="card"><div class="sec-h"><h3>Tendência</h3></div><div id="gTrend"></div></div>
-    <div class="card"><div class="sec-h"><h3>Itens mais reprovados</h3></div><div id="gTop"></div></div>
-    <div class="row"><h3 style="flex:1">Auditorias e evidências</h3><button type="button" class="btn sm" id="btnCsv">Exportar CSV</button></div>
-    <p class="sub" id="csvMsg" style="font-size:.85rem" hidden></p>
-    <div id="gList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="card g-c6"><div class="sec-h"><h3>Nota média por mês</h3><span class="sub" style="font-size:.8rem">linha tracejada = meta de 90%</span></div><div id="gMensal"></div></div>
+    <div class="card g-c6"><div class="sec-h"><h3>Nota de cada auditoria</h3><span class="sub" style="font-size:.8rem">linha tracejada = meta de 90%</span></div><div id="gPorAud"></div></div>
+    <div class="card g-c6"><div class="sec-h"><h3>Nota por senso</h3></div><div id="gSensos"></div><p class="sub" style="font-size:.8rem;margin-top:8px">A marca vertical indica a meta de 90%. Pontuação proposta: Conforme 1, Parcial 0,5, demais 0. A escala será ajustada conforme a regra oficial do 5S.</p></div>
+    <div class="card g-c6"><div class="sec-h"><h3>Nota por rua</h3><span class="sub" style="font-size:.8rem">Auditoria de locação / porta-pallet</span></div><div id="gRuas"></div><p class="sub noprint" style="font-size:.8rem;margin-top:8px">Toque na rua para ver as locações e as não conformidades registradas.</p></div>
+    <div class="card g-c7"><div class="sec-h"><h3>Nota por setor</h3></div><div class="scroll" id="gSetores"></div></div>
+    <div class="card g-c5"><div class="sec-h"><h3 id="gPendTit">Auditorias pendentes</h3></div><p class="sub" id="gPendSub" style="font-size:.88rem;margin-bottom:6px"></p><div class="scroll" id="gPend"></div></div>
+    <div class="card g-c12"><div class="sec-h"><h3>Itens mais reprovados</h3></div><div id="gTop"></div></div>
+    <div class="g-c12 noprint">
+      <div class="row"><h3 style="flex:1">Auditorias e evidências</h3><button type="button" class="btn sm" id="btnCsv">Exportar CSV</button></div>
+      <p class="sub" id="csvMsg" style="font-size:.85rem" hidden></p>
+      <div id="gList" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+    </div>
   </div>
 </section>
 <footer class="credit"><i></i>Desenvolvido por <b>Kelvin Barbosa</b> · Grupo Hidrau Torque</footer>
@@ -571,7 +622,7 @@ async function enviar(){
 /* ---------- telas ---------- */
 function show(view){
   ["vNova","vEnv","vGestao"].forEach(function(v){$(v).hidden=(v!==view)});
-  $("bar").hidden=(view!=="vNova");
+  $("bar").hidden=(view!=="vNova");document.body.classList.toggle("wide",view==="vGestao");
   $("tabNova").setAttribute("aria-current",view!=="vGestao"?"true":"false");
   $("tabGestao").setAttribute("aria-current",view==="vGestao"?"true":"false");
   window.scrollTo(0,0);
@@ -680,26 +731,64 @@ async function doLogin(){
 function logout(){setSession(null);state.docs=[];$("gPanel").hidden=true;$("gLogin").hidden=false}
 async function loadPanel(){
   $("gLogin").hidden=true;$("gPanel").hidden=false;$("gStatus").textContent="Carregando auditorias…";
-  try{state.docs=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});$("gStatus").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+state.docs.length+" auditorias no banco";renderPanel()}
+  try{state.docs=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});fillFilters();$("gStatus").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+state.docs.length+" auditorias no banco";renderPanel()}
   catch(e){
     if(e&&e.code==="denied"){logout();var m=$("gMsg");m.textContent="Este usuário não tem permissão de gestor. Peça ao Kelvin para incluir seu e-mail na tabela gestores.";m.hidden=false}
     else $("gStatus").textContent="Não foi possível carregar as auditorias agora."
   }
 }
-function filtered(ignoreSetor){
-  var sid=$("fltSetor").value,days=parseInt($("fltPeriodo").value,10)||0,lim=days?Date.now()-days*864e5:0;
-  return state.docs.filter(function(d){return (ignoreSetor||!sid||String(d.setorId)===sid)&&(!lim||new Date(d.fim).getTime()>=lim)});
+var META=90;
+var MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+var MES3=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function ymOf(d){var s=d.data||(d.fim?localDate(new Date(d.fim)):"");return {y:parseInt(s.slice(0,4),10)||0,m:parseInt(s.slice(5,7),10)||0}}
+function selAno(){return parseInt($("fltAno").value,10)||0}
+function selMes(){return parseInt($("fltMes").value,10)||0}
+function filtered(ignoreSetor,ignoreMes){
+  var sid=$("fltSetor").value,y=selAno(),m=ignoreMes?0:selMes();
+  return state.docs.filter(function(d){var k=ymOf(d);return (ignoreSetor||!sid||String(d.setorId)===sid)&&(!y||k.y===y)&&(!m||k.m===m)});
 }
 function scoreOf(d,ids){
   var s=0,n=0;(ids||Object.keys(d.respostas)).forEach(function(id){var r=d.respostas[id];if(r){s+=PONTOS[r.resposta]||0;n++}});return {s:s,n:n};
 }
 function notaTxt(x){return x.n?pct(x.s/x.n)+"%":"–"}
+function fillFilters(){
+  var ya=$("fltAno"),prev=ya.value,now=new Date(),set={};set[now.getFullYear()]=1;
+  state.docs.forEach(function(d){var k=ymOf(d);if(k.y)set[k.y]=1});
+  var years=Object.keys(set).map(Number).sort(function(a,b){return b-a});
+  ya.textContent="";years.forEach(function(y){ya.appendChild(h("option",{value:String(y),text:String(y)}))});
+  ya.value=prev&&set[prev]?prev:String(now.getFullYear());
+  var mo=$("fltMes");if(!mo.options.length){
+    mo.appendChild(h("option",{value:"0",text:"Todos os meses"}));
+    MESES.forEach(function(n,i){mo.appendChild(h("option",{value:String(i+1),text:n.charAt(0).toUpperCase()+n.slice(1)}))});
+    mo.value=String(now.getMonth()+1);
+  }
+}
+function periodLabel(){
+  var m=selMes(),y=selAno();return (m?MESES[m-1].charAt(0).toUpperCase()+MESES[m-1].slice(1)+" de ":"Ano ")+y;
+}
+function periodTxt(){var m=selMes();return m?"em "+MESES[m-1]+" de "+selAno():"em "+selAno()}
+function barRow(label,v,extra){
+  var tr=h("div",{cls:"track"},[h("i",{cls:v>=META?"ok":"lo",style:"width:"+Math.min(100,v)+"%"}),h("u",{cls:"mk",title:"Meta "+META+"%"})]);
+  return h("div",{cls:"barrow"},[h("span",{text:label}),tr,h("b",{text:v+"%"})].concat(extra||[]));
+}
 function renderPanel(){
   var docs=filtered(false),all=filtered(true);
+  $("gPeriodo").textContent=periodLabel()+" · "+($("fltSetor").value?SETOR_BY_ID[$("fltSetor").value].setor:"Todos os setores");
   var tot={s:0,n:0,conf:0,des:0,crit:0};
   docs.forEach(function(d){var x=scoreOf(d);tot.s+=x.s;tot.n+=x.n;tot.conf+=d.resumo.conforme;tot.des+=d.resumo.desvios;tot.crit+=d.resumo.critico||0});
+  var seen={};all.forEach(function(d){seen[d.setorId]=1});
+  var nSeen=SETORES.filter(function(s){return seen[s.id]}).length;
   var k=$("gKpis");k.textContent="";
-  [[String(docs.length),"auditorias"],[tot.n?pct(tot.s/tot.n)+"%":"–","nota geral"],[tot.n?pct(tot.conf/tot.n)+"%":"–","itens conformes"],[String(tot.des),"desvios"],[String(tot.crit),"críticos"]].forEach(function(p){k.appendChild(h("div",{cls:"kpi"},[h("b",{text:p[0]}),h("span",{text:p[1]})]))});
+  var nota=tot.n?pct(tot.s/tot.n):null;
+  function kp(v,l,cls,sub){k.appendChild(h("div",{cls:"kpi"+(cls?" "+cls:"")},[h("b",{text:v}),h("span",{text:l})].concat(sub?[h("em",{text:sub})]:[])))}
+  kp(String(docs.length),"auditorias");
+  kp(nota==null?"–":nota+"%","nota geral",nota==null?"":(nota>=META?"ok":"lo"),nota==null?"":(nota>=META?"Meta "+META+"% atingida":"Abaixo da meta de "+META+"%"));
+  kp(tot.n?pct(tot.conf/tot.n)+"%":"–","itens conformes");
+  kp(String(tot.des),"desvios");
+  kp(String(tot.crit),"críticos");
+  kp(nSeen+" de "+SETORES.length,"setores auditados",nSeen<SETORES.length?"lo":"ok",nSeen<SETORES.length?(SETORES.length-nSeen)+" pendente(s)":"Cobertura completa");
+  state.chartDocs={docs:docs,yearDocs:filtered(false,true)};
+  renderCharts();
   /* senso */
   var gs=$("gSensos");gs.textContent="";
   if(!docs.length)gs.appendChild(h("p",{cls:"sub",text:"Sem auditorias neste filtro."}));
@@ -707,9 +796,9 @@ function renderPanel(){
     var ids=s.it.map(function(q){return q[0]}),a={s:0,n:0};
     docs.forEach(function(d){var x=scoreOf(d,ids);a.s+=x.s;a.n+=x.n});
     if(!a.n)return;
-    var v=pct(a.s/a.n);
-    gs.appendChild(h("div",{cls:"barrow"},[h("span",{text:s.pallet?"Porta-pallet":s.ord+" "+s.nome}),h("div",{cls:"track"},[h("i",{style:"width:"+v+"%"})]),h("b",{text:v+"%"})]));
+    gs.appendChild(barRow(s.pallet?"Porta-pallet":s.ord+" "+s.nome,pct(a.s/a.n)));
   });
+  renderRuas(docs);
   /* setores */
   var gt=$("gSetores");gt.textContent="";
   var by={};docs.forEach(function(d){(by[d.setorId]=by[d.setorId]||[]).push(d)});
@@ -719,13 +808,17 @@ function renderPanel(){
     return {id:id,n:l.length,nota:t.n?t.s/t.n:0,des:t.des,cr:t.cr,last:t.last};
   }).sort(function(a,b){return a.nota-b.nota});
   if(rows.length){
-    var tb=h("tbody");rows.forEach(function(r){var s=SETOR_BY_ID[r.id];tb.appendChild(h("tr",null,[h("td",{text:s?s.setor:"Setor "+r.id}),h("td",{text:String(r.n)}),h("td",{text:pct(r.nota)+"%"}),h("td",{text:String(r.des)}),h("td",{text:String(r.cr)}),h("td",{text:fmtD(r.last)})]))});
+    var tb=h("tbody");rows.forEach(function(r){var s=SETOR_BY_ID[r.id],v=pct(r.nota);tb.appendChild(h("tr",null,[h("td",{text:s?s.setor:"Setor "+r.id}),h("td",{text:String(r.n)}),h("td",null,[pill(v>=META?"conforme":"parcial",v+"%")]),h("td",{text:String(r.des)}),h("td",{text:String(r.cr)}),h("td",{text:fmtD(r.last)})]))});
     gt.appendChild(h("table",null,[h("thead",null,[h("tr",null,["Setor","Aud.","Nota","Desvios","Críticos","Última"].map(function(x){return h("th",{text:x})}))]),tb]));
   }else gt.appendChild(h("p",{cls:"sub",text:"Sem auditorias neste filtro."}));
-  var seen={};all.forEach(function(d){seen[d.setorId]=1});
-  var miss=SETORES.filter(function(s){return !seen[s.id]});
-  $("gSemAud").textContent=miss.length?"Sem auditoria no período: "+miss.map(function(s){return s.setor}).join(", ")+".":"Todos os setores foram auditados no período.";
-  renderTrend(docs);
+  /* pendentes */
+  var miss=SETORES.filter(function(s){return !seen[s.id]}),gp2=$("gPend");gp2.textContent="";
+  $("gPendTit").textContent="Auditorias pendentes";
+  $("gPendSub").textContent=miss.length?miss.length+" de "+SETORES.length+" setores ainda sem auditoria "+periodTxt()+".":"Todos os "+SETORES.length+" setores foram auditados "+periodTxt()+".";
+  if(miss.length){
+    var tp=h("tbody");miss.forEach(function(s){tp.appendChild(h("tr",null,[h("td",{text:s.setor}),h("td",{text:s.ruas}),h("td",{text:s.aud||"A definir"}),h("td",{text:s.resp.join(" / ")})]))});
+    gp2.appendChild(h("table",null,[h("thead",null,[h("tr",null,["Setor","Ruas","Auditor designado","Responsável"].map(function(x){return h("th",{text:x})}))]),tp]));
+  }
   /* itens mais reprovados */
   var cnt={};docs.forEach(function(d){Object.keys(d.respostas).forEach(function(id){if(d.respostas[id].resposta!=="conforme")cnt[id]=(cnt[id]||0)+1})});
   var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,5),gp=$("gTop");gp.textContent="";
@@ -733,20 +826,87 @@ function renderPanel(){
   top.forEach(function(id){gp.appendChild(h("div",{cls:"toprow"},[h("span",{cls:"code",text:id}),h("span",{text:QMAP[id]?QMAP[id].texto:id}),h("b",{text:cnt[id]+"×"})]))});
   renderList(docs);
 }
-function renderTrend(docs){
-  var box=$("gTrend");box.textContent="";
-  var pts=docs.slice().sort(function(a,b){return a.fim<b.fim?-1:1}).slice(-15).map(function(d){var x=scoreOf(d);return {t:d.fim,v:x.n?x.s/x.n*100:0}});
-  if(pts.length<2){box.appendChild(h("p",{cls:"sub",text:"A tendência aparece a partir de 2 auditorias no filtro."}));return}
-  var W=320,H=150,L=34,R=10,T=10,B=24,ns="http://www.w3.org/2000/svg";
-  var svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("class","trend");svg.setAttribute("role","img");svg.setAttribute("aria-label","Nota por auditoria ao longo do tempo");
-  function el(n,a,t){var e=document.createElementNS(ns,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e}
-  var X=function(i){return L+i*(W-L-R)/(pts.length-1)},Y=function(v){return T+(100-v)*(H-T-B)/100};
-  [0,50,100].forEach(function(g){el("line",{x1:L,x2:W-R,y1:Y(g),y2:Y(g),"class":"gr"});el("text",{x:L-6,y:Y(g)+4,"text-anchor":"end"},g+"%")});
-  el("polyline",{points:pts.map(function(p,i){return X(i)+","+Y(p.v)}).join(" "),"class":"ln"});
-  pts.forEach(function(p,i){el("circle",{cx:X(i),cy:Y(p.v),r:3.5,"class":"pt"})});
-  el("text",{x:L,y:H-6,"text-anchor":"start"},fmtD(pts[0].t));
-  el("text",{x:W-R,y:H-6,"text-anchor":"end"},fmtD(pts[pts.length-1].t));
-  box.appendChild(svg);
+/* nota por rua auditada (locações) + observações com a locação e a não conformidade */
+function renderRuas(docs){
+  var box=$("gRuas");box.textContent="";
+  var sec=SECOES.filter(function(s){return s.pallet})[0],ids=sec?sec.it.map(function(q){return q[0]}):[];
+  var by={};
+  docs.forEach(function(d){
+    var rua=(d.ruaLocacao||"").trim();if(!rua)return;
+    var g=by[rua]=by[rua]||{rua:rua,s:0,n:0,aud:0,obs:[]},x=scoreOf(d,ids);
+    g.s+=x.s;g.n+=x.n;g.aud++;
+    ids.forEach(function(id){var r=d.respostas[id];if(r&&r.resposta!=="conforme")g.obs.push({d:d,id:id,r:r})});
+  });
+  var list=Object.keys(by).map(function(k){return by[k]}).filter(function(g){return g.n}).sort(function(a,b){return a.s/a.n-b.s/b.n});
+  if(!list.length){box.appendChild(h("p",{cls:"sub",text:"Sem auditorias de locação neste filtro."}));return}
+  list.forEach(function(g){
+    var v=pct(g.s/g.n),det=h("details",{cls:"rua"}),sm=h("summary");
+    sm.appendChild(barRow("Rua "+g.rua,v,[h("small",{cls:"sub",text:g.obs.length+(g.obs.length===1?" obs.":" obs.")})]));
+    det.appendChild(sm);
+    var body=h("div",{cls:"rua-body"});
+    if(!g.obs.length)body.appendChild(h("p",{cls:"sub",text:"Nenhuma não conformidade de locação registrada nesta rua."}));
+    else{
+      g.obs.sort(function(a,b){return a.d.fim<b.d.fim?1:-1});
+      g.obs.forEach(function(o){
+        var loc=o.r.locacoes&&o.r.locacoes.length?o.r.locacoes.join(", "):"-";
+        body.appendChild(h("div",{cls:"obs"},[
+          h("div",{cls:"obs-h"},[h("b",{cls:"m",text:"Locação "+loc}),pill(o.r.resposta,shortOpt(o.r.resposta)),h("span",{cls:"sub",text:fmtD(o.d.fim)+" · "+o.d.auditor})]),
+          h("div",{cls:"sub obs-q"},[h("span",{cls:"code",text:o.id}),document.createTextNode(" "+(QMAP[o.id]?QMAP[o.id].texto:""))]),
+          h("div",{cls:"obs-t",text:"Não conformidade: "+o.r.justificativa})]));
+      });
+    }
+    det.appendChild(body);box.appendChild(det);
+  });
+}
+/* ---------- gráficos SVG com linha de meta ---------- */
+var NS="http://www.w3.org/2000/svg";
+function svgBox(box,H,label){
+  var W=Math.max(300,Math.round(box.clientWidth||340));
+  var svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("width",W);svg.setAttribute("height",H);svg.setAttribute("class","trend");svg.setAttribute("role","img");svg.setAttribute("aria-label",label);
+  svg.el=function(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e};
+  return {svg:svg,W:W};
+}
+function chartFrame(o,L,R,T,B,W,H){
+  var Y=function(v){return T+(100-v)*(H-T-B)/100},svg=o.svg;
+  [0,25,50,75,100].forEach(function(g){svg.el("line",{x1:L,x2:W-R,y1:Y(g),y2:Y(g),"class":"gr"});svg.el("text",{x:L-6,y:Y(g)+4,"text-anchor":"end"},g+"%")});
+  svg.el("line",{x1:L,x2:W-R,y1:Y(META),y2:Y(META),"class":"meta"});
+  svg.el("text",{x:L-6,y:Y(META)+4,"text-anchor":"end","class":"metat"},META+"%");
+  return Y;
+}
+function renderCharts(){
+  var cd=state.chartDocs;if(!cd)return;
+  /* 1) média mensal no ano */
+  var b1=$("gMensal");b1.textContent="";
+  var per={};cd.yearDocs.forEach(function(d){var m=ymOf(d).m,x=scoreOf(d);var p=per[m]=per[m]||{s:0,n:0,c:0};p.s+=x.s;p.n+=x.n;p.c++});
+  if(!Object.keys(per).length){b1.appendChild(h("p",{cls:"sub",text:"Sem auditorias em "+selAno()+"."}))}
+  else{
+    var W0=Math.max(300,Math.round(b1.clientWidth||340)),H=Math.max(210,Math.min(300,Math.round(W0*.5))),L=38,R=10,T=14,B=26;
+    var o=svgBox(b1,H,"Nota média mensal em "+selAno()+" com a meta de "+META+"%"),W=o.W,svg=o.svg,Y=chartFrame(o,L,R,T,B,W,H);
+    var step=(W-L-R)/12,bw=Math.max(8,Math.min(34,step*.58));
+    for(var m=1;m<=12;m++){
+      var cx=L+step*(m-.5);svg.el("text",{x:cx,y:H-8,"text-anchor":"middle","class":m===selMes()?"sel":""},MES3[m-1]);
+      var p=per[m];if(!p||!p.n)continue;var v=p.s/p.n*100;
+      svg.el("rect",{x:cx-bw/2,y:Y(v),width:bw,height:Math.max(1,Y(0)-Y(v)),rx:3,"class":v>=META?"bk":"bl"});
+      svg.el("text",{x:cx,y:Y(v)-5,"text-anchor":"middle","class":"val"},Math.round(v)+"%");
+    }
+    b1.appendChild(svg);
+  }
+  /* 2) nota de cada auditoria no período */
+  var b2=$("gPorAud");b2.textContent="";
+  var pts=cd.docs.slice().sort(function(a,b){return a.fim<b.fim?-1:1}).slice(-30).map(function(d){var x=scoreOf(d);return {t:d.fim,v:x.n?x.s/x.n*100:0,s:d.setor}});
+  if(!pts.length){b2.appendChild(h("p",{cls:"sub",text:"Sem auditorias "+periodTxt()+"."}));return}
+  var Wb=Math.max(300,Math.round(b2.clientWidth||340)),Hb=Math.max(210,Math.min(300,Math.round(Wb*.5))),Lb=38,Rb=14,Tb=14,Bb=28;
+  var o2=svgBox(b2,Hb,"Nota de cada auditoria com a meta de "+META+"%"),W2=o2.W,sv=o2.svg,Y2=chartFrame(o2,Lb,Rb,Tb,Bb,W2,Hb);
+  var X=function(i){return pts.length===1?(Lb+W2-Rb)/2:Lb+26+i*(W2-Lb-Rb-52)/(pts.length-1)};
+  if(pts.length>1)sv.el("polyline",{points:pts.map(function(p,i){return X(i)+","+Y2(p.v)}).join(" "),"class":"ln"});
+  var every=Math.ceil(pts.length/Math.max(2,Math.floor((W2-Lb-Rb)/46)));
+  pts.forEach(function(p,i){
+    var c=sv.el("circle",{cx:X(i),cy:Y2(p.v),r:4.5,"class":p.v>=META?"pk":"pl"});
+    var tt=document.createElementNS(NS,"title");tt.textContent=p.s+" · "+fmtD(p.t)+" · "+Math.round(p.v)+"%";c.appendChild(tt);
+    if(pts.length<=14)sv.el("text",{x:X(i),y:Y2(p.v)-9,"text-anchor":"middle","class":"val"},Math.round(p.v)+"%");
+    if(i%every===0||i===pts.length-1)sv.el("text",{x:X(i),y:Hb-8,"text-anchor":"middle"},fmtD(p.t));
+  });
+  b2.appendChild(sv);
 }
 function renderList(docs){
   var list=$("gList");list.textContent="";
@@ -799,7 +959,7 @@ async function saveFile(name,text){
 async function exportCsv(){
   var m=$("csvMsg");m.hidden=false;var docs=filtered(false);
   if(!docs.length){m.textContent="Não há auditorias para exportar.";return}
-  try{await saveFile("auditorias-5s-"+localDate(new Date())+".csv",buildCsv(docs));m.textContent="Arquivo gerado com "+docs.length+" auditorias. Abra no Excel; o separador é ponto e vírgula."}
+  try{await saveFile("auditorias-5s-"+selAno()+(selMes()?"-"+(selMes()<10?"0":"")+selMes():"")+".csv",buildCsv(docs));m.textContent="Arquivo gerado com "+docs.length+" auditorias. Abra no Excel; o separador é ponto e vírgula."}
   catch(e){m.textContent=(e&&e.code==="declined")?"Exportação cancelada.":"Não foi possível salvar o arquivo."}
 }
 
@@ -826,7 +986,7 @@ function init(){
   $("btnEnviar").addEventListener("click",enviar);
   $("tabNova").addEventListener("click",function(){if(location.hash==="#nova"||location.hash==="")show("vNova");else location.hash="nova"});
   $("tabGestao").addEventListener("click",function(){if(location.hash==="#gestao")openGestao();else location.hash="gestao"});
-  $("fltSetor").addEventListener("change",renderPanel);$("fltPeriodo").addEventListener("change",renderPanel);
+  ["fltSetor","fltMes","fltAno"].forEach(function(id){$(id).addEventListener("change",renderPanel)});var rz;window.addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){if(state.auth&&!$("vGestao").hidden)renderCharts()},150)});$("btnPrint").hidden=!!window.claude;$("btnPrint").addEventListener("click",function(){window.print()});
   $("btnCsv").addEventListener("click",exportCsv);$("btnSair").addEventListener("click",logout);
   $("btnAtualizar").addEventListener("click",function(){if(state.auth)loadPanel()});
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&state.auth&&!$("vGestao").hidden)loadPanel()});
