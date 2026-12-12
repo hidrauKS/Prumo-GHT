@@ -185,7 +185,7 @@ td{word-break:normal;overflow-wrap:anywhere}
   </div>
   <div id="gPanel" hidden style="display:contents">
     <div class="card">
-      <div class="rb"><h2>Painel de indicadores</h2><button type="button" class="btn ghost sm" id="btnSair">Sair</button></div>
+      <div class="rb"><h2>Painel de indicadores</h2><div class="row"><button type="button" class="btn sm" id="btnAtualizar">Atualizar</button><button type="button" class="btn ghost sm" id="btnSair">Sair</button></div></div>
       <div class="hr" style="margin-top:12px">
         <label class="f"><span>Setor</span><select id="fltSetor"></select></label>
         <label class="f"><span>Período</span><select id="fltPeriodo"><option value="0">Todo o histórico</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label>
@@ -680,7 +680,7 @@ async function doLogin(){
 function logout(){setSession(null);state.docs=[];$("gPanel").hidden=true;$("gLogin").hidden=false}
 async function loadPanel(){
   $("gLogin").hidden=true;$("gPanel").hidden=false;$("gStatus").textContent="Carregando auditorias…";
-  try{state.docs=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});$("gStatus").textContent="";renderPanel()}
+  try{state.docs=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});$("gStatus").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+state.docs.length+" auditorias no banco";renderPanel()}
   catch(e){
     if(e&&e.code==="denied"){logout();var m=$("gMsg");m.textContent="Este usuário não tem permissão de gestor. Peça ao Kelvin para incluir seu e-mail na tabela gestores.";m.hidden=false}
     else $("gStatus").textContent="Não foi possível carregar as auditorias agora."
@@ -828,6 +828,9 @@ function init(){
   $("tabGestao").addEventListener("click",function(){if(location.hash==="#gestao")openGestao();else location.hash="gestao"});
   $("fltSetor").addEventListener("change",renderPanel);$("fltPeriodo").addEventListener("change",renderPanel);
   $("btnCsv").addEventListener("click",exportCsv);$("btnSair").addEventListener("click",logout);
+  $("btnAtualizar").addEventListener("click",function(){if(state.auth)loadPanel()});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&state.auth&&!$("vGestao").hidden)loadPanel()});
+  setInterval(function(){if(state.auth&&!document.hidden&&!$("vGestao").hidden)loadPanel()},60000);
   $("gBtn").addEventListener("click",doLogin);
   $("gPwd").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
   $("gEmail").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
