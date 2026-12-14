@@ -291,7 +291,7 @@ var SETORES=[
  {id:10,setor:"Transporte",resp:["Luiz Gustavo"],aud:"Vitor",ruas:"72, 73, 74, 75, 76 e 77"},
  {id:11,setor:"Manutenção",resp:["Ednaldo"],aud:null,ruas:"ROD 01 ao ROD06"},
  {id:12,setor:"Pre recebimento e Recebimento",resp:["Marcelo","Cleiton Levi"],aud:"Julio",ruas:"ROD07 ao ROD10 e SUR"},
- {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique",ruas:"A01 ao D01"}
+ {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique",ruas:"A01 ao E01"}
 ];
 var SETOR_BY_ID={};SETORES.forEach(function(s){SETOR_BY_ID[s.id]=s});
 var AUDITORES=[];SETORES.forEach(function(s){if(s.aud&&AUDITORES.indexOf(s.aud)<0)AUDITORES.push(s.aud)});AUDITORES.sort(function(a,b){return a.localeCompare(b,"pt-BR")});
