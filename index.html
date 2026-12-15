@@ -139,6 +139,9 @@ td{word-break:normal;overflow-wrap:anywhere}
 .aud-body td:nth-child(4){min-width:160px}
 #gSetores td:first-child{white-space:nowrap}
 .ruas-aud{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 8px;font-size:.92rem}
+.anular{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.anular-f{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.anular-f textarea{width:100%}
 .ruas-aud b{font:700 1.05rem var(--disp);color:var(--ink)}
 
 #gPanel{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -208,6 +211,7 @@ svg.trend circle.pk{fill:var(--ok);stroke:var(--surface);stroke-width:2} svg.tre
       <label class="f" id="fUnid"><span>3. Unidade</span><select id="inUnid"></select></label>
       <label class="f" id="fSetor"><span>4. Setor / Rua auditado</span><select id="inSetor"></select></label>
       <div id="noteDesig" class="banner warn span2" hidden></div>
+      <div id="noteBloq" class="banner warn span2" role="status" hidden></div>
     </div>
   </div>
   <div id="secoes" style="display:contents"></div>
@@ -291,7 +295,7 @@ var SETORES=[
  {id:10,setor:"Transporte",resp:["Luiz Gustavo"],aud:"Vitor",ruas:"72, 73, 74, 75, 76 e 77"},
  {id:11,setor:"Manutenção",resp:["Ednaldo"],aud:null,ruas:"ROD 01 ao ROD06"},
  {id:12,setor:"Pre recebimento e Recebimento",resp:["Marcelo","Cleiton Levi"],aud:"Julio",ruas:"ROD07 ao ROD10 e SUR"},
- {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique",ruas:"A01 ao E01"}
+ {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique",ruas:"A01 ao D01"}
 ];
 var SETOR_BY_ID={};SETORES.forEach(function(s){SETOR_BY_ID[s.id]=s});
 var AUDITORES=[];SETORES.forEach(function(s){if(s.aud&&AUDITORES.indexOf(s.aud)<0)AUDITORES.push(s.aud)});AUDITORES.sort(function(a,b){return a.localeCompare(b,"pt-BR")});
@@ -351,12 +355,16 @@ function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
 function ssDel(k){try{sessionStorage.removeItem(k)}catch(e){}}
 function pad(n){return n<10?"0"+n:""+n}
 function toLocalInput(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function mesRefOf(s){return parseInt(String(s).slice(0,4),10)*100+parseInt(String(s).slice(5,7),10)}
+function mesAnt(r){return r%100===1?r-89:r-1}
+function mesProx(r){return r%100===12?r+89:r+1}
+function mesTxt(r){return MESES[(r%100)-1]+" de "+Math.floor(r/100)}
 function localDate(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function fmt(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
 function fmtD(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}
 function pct(x){return Math.round(x*1000)/10}
 
-var state={setorId:null,answers:{},store:null,sending:false,auth:false,token:null,docs:[]};
+var state={setorId:null,answers:{},store:null,sending:false,auth:false,token:null,docs:[],feitas:{},ruasBloq:[],travaOk:false};
 var DRAFT_KEY="prumo-draft-v2";
 var qEls={};
 
@@ -368,10 +376,9 @@ function buildSections(){
     card.appendChild(h("div",{cls:"sec-h"},[h("span",{cls:"ord",text:s.ord}),h("h3",{text:s.nome+" · "+s.sub})]));
     card.appendChild(h("p",{cls:"sec-d",text:s.desc}));
     if(s.pallet){
-      var rl=h("label",{cls:"f",id:"fRuaLoc",style:"margin:6px 0 4px"},[h("span",{text:"Informe a rua auditada (locações)"}),h("input",{type:"text",id:"inRuaLoc",list:"dlRuas",autocomplete:"off",autocapitalize:"characters",placeholder:"Digite ou escolha a rua. Ex.: 70"})]);
-      var dr=h("datalist",{id:"dlRuas"});RUAS_LOC.forEach(function(r){dr.appendChild(h("option",{value:r}))});
+      var rl=h("label",{cls:"f",id:"fRuaLoc",style:"margin:6px 0 4px"},[h("span",{text:"Rua auditada (locações)"}),h("select",{id:"inRuaLoc"})]);
       card.appendChild(h("div",{cls:"ruas-aud",id:"ruasAud",role:"status"}));
-      card.appendChild(rl);card.appendChild(dr);card.appendChild(h("datalist",{id:"dlLocs"}));
+      card.appendChild(rl);card.appendChild(h("datalist",{id:"dlLocs"}));
     }
     s.it.forEach(function(q){
       var id=q[0];
@@ -470,14 +477,56 @@ function fillSelects(){
 function setSetor(id,fromUser){
   state.setorId=id||null;$("inSetor").value=id?String(id):"";
   var s=id?SETOR_BY_ID[id]:null;
-  updateDesig();updateRuasAud();progress();saveDraft();
+  if(id)$("noteBloq").hidden=true;updateDesig();updateRuasAud();progress();saveDraft();
 }
+function bloqRuas(){var o={};(state.ruasBloq||[]).forEach(function(x){if(!o[x.rua]||x.mes>o[x.rua])o[x.rua]=x.mes});return o}
+function ruasLivres(id){var b=bloqRuas();return expandRuas(SETOR_BY_ID[id].ruas).filter(function(r){return !b[r]})}
 function updateRuasAud(){
-  var box=$("ruasAud");if(!box)return;
-  var s=state.setorId?SETOR_BY_ID[state.setorId]:null;box.textContent="";
-  if(!s){box.appendChild(h("span",{cls:"sub",text:"Selecione o setor no início do formulário para ver quais ruas devem ser auditadas."}));return}
+  var box=$("ruasAud"),sel=$("inRuaLoc");if(!box||!sel)return;
+  var s=state.setorId?SETOR_BY_ID[state.setorId]:null,prev=sel.value;box.textContent="";sel.textContent="";
+  if(!s){
+    box.appendChild(h("span",{cls:"sub",text:"Selecione o setor no início do formulário para ver quais ruas devem ser auditadas."}));
+    sel.appendChild(h("option",{value:"",text:"Selecione o setor primeiro"}));sel.disabled=true;return;
+  }
+  var list=ruasDoSetor(),bq=bloqRuas(),livres=0;
   box.appendChild(h("span",{cls:"sub",text:"Ruas a auditar no setor "+s.setor+":"}));
   box.appendChild(h("b",{text:s.ruas}));
+  sel.appendChild(h("option",{value:"",text:list.length?"Selecione a rua auditada":"Nenhuma rua da grade encontrada na base"}));
+  list.forEach(function(r){
+    var m=state.travaOk?bq[r]:0,o=h("option",{value:r,text:m?r+" · auditada em "+mesTxt(m)+" (libera em "+mesTxt(mesProx(mesProx(m)))+")":r});
+    if(m)o.disabled=true;else livres++;sel.appendChild(o);
+  });
+  sel.disabled=!livres;
+  if(list.length&&!livres)box.appendChild(h("span",{cls:"sub",style:"flex-basis:100%",text:"Todas as ruas deste setor estão em carência (a mesma rua não pode ser auditada em meses seguidos)."}));
+  sel.value=(livres&&list.indexOf(prev)>=0&&!(state.travaOk&&bq[prev]))?prev:"";
+  onRua();
+}
+/* ---------- trava: setor 1x por mês; rua com carência de 1 mês ---------- */
+function curMes(){return mesRefOf(localDate(new Date()))}
+async function refreshTrava(){
+  try{var t=await state.store.trava(curMes());state.feitas={};t.setores.forEach(function(i){state.feitas[i]=1});state.ruasBloq=t.ruas;state.travaOk=true}
+  catch(e){state.travaOk=false}
+  applyTrava();
+}
+function applyTrava(){
+  var sel=$("inSetor"),nome=mesTxt(curMes()),cur=state.setorId,curWhy="";
+  Array.prototype.forEach.call(sel.options,function(o){
+    if(!o.value)return;
+    var id=parseInt(o.value,10),s=SETOR_BY_ID[id],why="";
+    if(state.travaOk){
+      if(state.feitas[id])why="já auditado em "+nome;
+      else if(expandRuas(s.ruas).length&&!ruasLivres(id).length)why="ruas em carência";
+    }
+    o.disabled=!!why;o.textContent=setorLabel(s)+(why?" · "+why:"");
+    if(id===cur&&why)curWhy=why;
+  });
+  var n=$("noteBloq");
+  if(cur&&curWhy){
+    var nm=SETOR_BY_ID[cur].setor;setSetor(null,false);
+    n.textContent=state.feitas[cur]?"O setor "+nm+" já foi auditado em "+nome+" e não pode ser auditado de novo neste mês. Escolha outro setor.":"Todas as ruas do setor "+nm+" foram auditadas no mês anterior ou neste mês (carência de 1 mês). Escolha outro setor.";
+    n.hidden=false;
+  }
+  updateRuasAud();
 }
 var PART={"da":1,"de":1,"di":1,"do":1,"du":1,"das":1,"dos":1,"e":1};
 function normName(v){
@@ -505,7 +554,35 @@ function updateDesig(){
 }
 function activeIds(){return QORDER}
 function normRua(){return $("inRuaLoc").value.trim().toUpperCase()}
-function ruaValida(){var r=normRua();return !!r&&!!LOCDB[r]}
+/* Ruas de atuação (texto da grade) -> ruas reais da base de locações */
+function ruaBase(r){return String(r).replace(/[_\s]+$/,"")}
+function expandRuas(txt){
+  var set={},pref=[];
+  String(txt||"").toUpperCase().split(/\s*,\s*|\s+E\s+/).forEach(function(part){
+    part=part.trim();if(!part)return;
+    var m=/^(.+?)\s+(?:A|AO)\s+(.+)$/.exec(part);
+    if(!m){
+      var t=part.replace(/\s+/g,"");
+      if(/^[A-Z]+$/.test(t))pref.push(t);else set[t]=1;
+      return;
+    }
+    var L=m[1].replace(/\s+/g,""),R=m[2].replace(/\s+/g,""),x=/^([A-Z]*)(\d+)$/.exec(L),y=/^([A-Z]*)(\d+)$/.exec(R);
+    if(x&&y&&x[1]===y[1]){
+      var w=x[2].length,n1=parseInt(x[2],10),n2=parseInt(y[2],10);
+      for(var n=Math.min(n1,n2);n<=Math.max(n1,n2);n++)set[x[1]+String(n).padStart(w,"0")]=1;
+    }else if(x&&y&&x[2]===y[2]&&x[1].length===1&&y[1].length===1){
+      for(var c=x[1].charCodeAt(0);c<=y[1].charCodeAt(0);c++)set[String.fromCharCode(c)+x[2]]=1;
+    }else if(/^[A-Z]{2,}$/.test(L)&&/^[A-Z]+$/.test(R)&&L.length===R.length&&L.slice(0,-1)===R.slice(0,-1)){
+      for(var d=L.charCodeAt(L.length-1);d<=R.charCodeAt(R.length-1);d++)set[L.slice(0,-1)+String.fromCharCode(d)]=1;
+    }else{set[L]=1;set[R]=1}
+  });
+  return RUAS_LOC.filter(function(r){
+    var b=ruaBase(r);if(set[b])return true;
+    return pref.some(function(p){return b.indexOf(p)===0||(b.length>=3&&p.indexOf(b)===0)});
+  });
+}
+function ruasDoSetor(){var s=state.setorId?SETOR_BY_ID[state.setorId]:null;return s?expandRuas(s.ruas):[]}
+function ruaValida(){var r=normRua();return !!r&&!!LOCDB[r]&&ruasDoSetor().indexOf(r)>=0&&!(state.travaOk&&bloqRuas()[r])}
 function onRua(){
   var dl=$("dlLocs");dl.textContent="";
   var r=normRua();
@@ -553,8 +630,8 @@ function restoreDraft(){
     if(d.auditor)$("inAuditor").value=d.auditor;
     if(d.unid&&UNIDADES.indexOf(d.unid)>=0)$("inUnid").value=d.unid;
     if(d.inicio)$("inInicio").value=d.inicio;if(d.fim)$("inFim").value=d.fim;if(d.feed)$("inFeed").value=d.feed;
-    if(d.ruaLoc){$("inRuaLoc").value=d.ruaLoc;onRua()}
     if(d.setor&&SETOR_BY_ID[d.setor])setSetor(d.setor,false);
+    if(d.ruaLoc&&ruasDoSetor().indexOf(String(d.ruaLoc).toUpperCase())>=0){$("inRuaLoc").value=String(d.ruaLoc).toUpperCase();onRua()}
     updateDesig();
     return any;
   }catch(e){return false}
@@ -573,7 +650,7 @@ function validate(){
   if(np){markField("fAuditor",np);bad($("fAuditor"))}
   if(!$("inUnid").value){markField("fUnid","Escolha a unidade.");bad($("fUnid"))}
   if(!state.setorId){markField("fSetor","Escolha o setor / rua auditado.");bad($("fSetor"))}
-  if(!ruaValida()){markField("fRuaLoc",normRua()?"Rua não encontrada na base de locações. Escolha uma da lista.":"Informe a rua auditada na seção de locações.");bad($("fRuaLoc"))}
+  if(!ruaValida()){markField("fRuaLoc",state.setorId?(ruasLivres(state.setorId).length?"Selecione a rua auditada, entre as ruas do seu setor.":"Todas as ruas deste setor estão em carência (auditadas no mês anterior)."):"Escolha primeiro o setor no início do formulário.");bad($("fRuaLoc"))}
   var fim=$("inFim").value;
   if(fim&&inicio&&new Date(fim)<new Date(inicio)){markField("fFim","O término não pode ser antes do início.");bad($("fFim"))}
   activeIds().forEach(function(id){
@@ -614,14 +691,21 @@ async function enviar(){
   state.sending=true;var btn=$("btnEnviar");btn.disabled=true;btn.textContent="Enviando…";
   var b=buildDoc();
   try{
+    var tv=null;try{tv=await state.store.trava(mesRefOf(b.doc.data))}catch(e2){}
+    if(tv){
+      if(tv.setores.indexOf(b.doc.setorId)>=0)throw {code:"duplicada"};
+      if(tv.ruas.some(function(x){return x.rua===b.doc.ruaLocacao}))throw {code:"rua_carencia"};
+    }
     await state.store.save(b.id,b.doc,b.photos);
     lsSet("prumo-auditor",normName($("inAuditor").value));
     clearDraft();$("bnErr").hidden=true;
-    showSent(b);
+    resetFields();
+    showSent(b);refreshTrava();
   }catch(e){
     var code=e&&e.code,msg="Não foi possível enviar. Seus dados continuam na tela, tente de novo.";
     if(code==="invalid_argument")msg="O servidor recusou o envio por falta de permissão. Avise o Kelvin.";
-    else if(code==="conflict")msg="Esta auditoria já foi enviada.";
+    else if(code==="duplicada"){msg="Este setor já foi auditado neste mês. Não é possível enviar a mesma auditoria duas vezes.";refreshTrava()}
+    else if(code==="rua_carencia"){msg="Esta rua foi auditada no mês anterior ou neste mês. Escolha outra rua do seu setor.";refreshTrava()}
     else if(code==="upload")msg="Não foi possível enviar as fotos. Seus dados continuam na tela; confira a internet e tente de novo.";
     else if(code==="quota")msg="O armazenamento deste navegador está cheio. Remova fotos ou exporte e limpe as auditorias de teste.";
     else if(code==="unavailable")msg="Sem conexão com o servidor. Seus dados continuam na tela; confira a internet e envie de novo.";
@@ -657,17 +741,22 @@ function showSent(b){
   var n=h("button",{type:"button",cls:"btn",style:"margin-top:12px",text:"Nova auditoria"});n.addEventListener("click",resetForm);
   card.appendChild(n);v.appendChild(card);show("vEnv");
 }
-function resetForm(){
+function resetFields(){
+  setSetor(null,false);
   QORDER.forEach(function(id){state.answers[id]={r:null,j:"",l:"",f:[]};applyAnswerUI(id);qEls[id].fs.classList.remove("err");qEls[id].em.hidden=true});
-  $("inInicio").value=toLocalInput(new Date());$("inFim").value="";$("inFeed").value="";$("inRuaLoc").value="";onRua();
-  clearFieldErrors();progress();
+  $("inInicio").value=toLocalInput(new Date());$("inFim").value="";$("inFeed").value="";$("inRuaLoc").value="";onRua();refreshTrava();
+  clearFieldErrors();$("bnErr").hidden=true;progress();
+  clearTimeout(draftTimer);clearDraft();
+}
+function resetForm(){
+  resetFields();
   if(location.hash!==""&&location.hash!=="#nova")location.hash="nova";else show("vNova");
 }
 
 /* ---------- armazenamento: local (navegador) ou Supabase ---------- */
 var LOCAL_KEY="prumo-auditorias-v2";
 function toRow(id,d){return {id:id,schema_version:d.schemaVersion,formulario:d.formulario,unidade:d.unidade,setor_id:d.setorId,setor:d.setor,ruas_atuacao:d.ruasAtuacao,rua_locacao:d.ruaLocacao,responsaveis:d.responsaveis.join(" / "),auditor:d.auditor,auditor_designado:d.auditorDesignado,inicio:d.inicio,fim:d.fim,data:d.data,desvios:d.resumo.desvios,pct_conforme:d.resumo.pctConforme,feedback:d.feedback||null,respostas:d.respostas,resumo:d.resumo}}
-function fromRow(r){return {id:r.id,schemaVersion:r.schema_version,formulario:r.formulario,unidade:r.unidade,setorId:r.setor_id,setor:r.setor,ruasAtuacao:r.ruas_atuacao,ruaLocacao:r.rua_locacao,responsaveis:String(r.responsaveis||"").split(" / "),auditor:r.auditor,auditorDesignado:r.auditor_designado,inicio:r.inicio,fim:r.fim,data:r.data,respostas:r.respostas,resumo:r.resumo,feedback:r.feedback||""}}
+function fromRow(r){return {id:r.id,schemaVersion:r.schema_version,formulario:r.formulario,unidade:r.unidade,setorId:r.setor_id,setor:r.setor,ruasAtuacao:r.ruas_atuacao,ruaLocacao:r.rua_locacao,responsaveis:String(r.responsaveis||"").split(" / "),auditor:r.auditor,auditorDesignado:r.auditor_designado,inicio:r.inicio,fim:r.fim,data:r.data,respostas:r.respostas,resumo:r.resumo,feedback:r.feedback||"",anuladaEm:r.anulada_em||null,anuladaMotivo:r.anulada_motivo||""}}
 function makeStore(){
   if(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY){
     var root=String(CFG.SUPABASE_URL).replace(/\/+$/,""),key=CFG.SUPABASE_KEY,isJwt=/^eyJ/.test(key);
@@ -684,8 +773,22 @@ function makeStore(){
         try{q=await fetch(root+"/rest/v1/auditorias",{method:"POST",headers:hd(null,{"Content-Type":"application/json","Prefer":"return=minimal"}),body:JSON.stringify(toRow(id,d))})}catch(e){throw {code:"unavailable"}}
         if(q.ok)return;
         if(q.status===401||q.status===403)throw {code:"invalid_argument"};
-        if(q.status===409)throw {code:"conflict"};
+        if(q.status===409){var tx="";try{tx=await q.text()}catch(e){}throw {code:/rua_carencia/.test(tx)?"rua_carencia":"duplicada"}}
         throw {code:"unavailable"};
+      },
+      trava:async function(mes){
+        var o={method:"POST",headers:hd(null,{"Content-Type":"application/json"}),body:JSON.stringify({p_mes:mes})},rs;
+        try{rs=await Promise.all([fetch(root+"/rest/v1/rpc/setores_auditados",o),fetch(root+"/rest/v1/rpc/ruas_bloqueadas",o)])}catch(e){throw {code:"unavailable"}}
+        if(!rs[0].ok||!rs[1].ok)throw {code:"unavailable"};
+        var a=await rs[0].json(),b=await rs[1].json();
+        return {setores:a.map(function(x){return x.setor_id}),ruas:b.map(function(x){return {rua:x.rua,mes:x.mes_ref}})};
+      },
+      anular:async function(id,motivo,token,quem){
+        var r;
+        try{r=await fetch(root+"/rest/v1/auditorias?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:hd(token,{"Content-Type":"application/json","Prefer":"return=representation"}),body:JSON.stringify({anulada_em:new Date().toISOString(),anulada_por:quem,anulada_motivo:motivo})})}catch(e){throw {code:"unavailable"}}
+        if(r.status===401||r.status===403)throw {code:"denied"};
+        if(!r.ok)throw {code:"unavailable"};
+        if(!(await r.json()).length)throw {code:"denied"};
       },
       login:async function(email,pwd){
         var r;
@@ -708,9 +811,21 @@ function makeStore(){
   }
   function read(){try{return JSON.parse(localStorage.getItem(LOCAL_KEY)||"[]")}catch(e){return []}}
   return {kind:"local",
+    trava:async function(mes){
+      var at=read().filter(function(x){return !x.anuladaEm});
+      return {setores:at.filter(function(x){return mesRefOf(x.data)===mes}).map(function(x){return x.setorId}),
+        ruas:at.filter(function(x){var m=mesRefOf(x.data);return m===mes||m===mesAnt(mes)}).map(function(x){return {rua:x.ruaLocacao,mes:mesRefOf(x.data)}})};
+    },
+    anular:async function(id,motivo,token,quem){
+      var l=read();l.forEach(function(x){if(x.id===id){x.anuladaEm=new Date().toISOString();x.anuladaPor=quem;x.anuladaMotivo=motivo}});
+      try{localStorage.setItem(LOCAL_KEY,JSON.stringify(l))}catch(e){throw {code:"quota"}}
+    },
     save:async function(id,d,photos){
+      var l=read(),m=mesRefOf(d.data),at=l.filter(function(x){return !x.anuladaEm});
+      if(at.some(function(x){return x.setorId===d.setorId&&mesRefOf(x.data)===m}))throw {code:"duplicada"};
+      if(at.some(function(x){return x.ruaLocacao===d.ruaLocacao&&[m,mesAnt(m),mesProx(m)].indexOf(mesRefOf(x.data))>=0}))throw {code:"rua_carencia"};
       photos.forEach(function(p){d.respostas[p.qid].fotos.push(p.data)});
-      var l=read();l.push(Object.assign({id:id},d));
+      l.push(Object.assign({id:id},d));
       try{localStorage.setItem(LOCAL_KEY,JSON.stringify(l))}catch(e){throw {code:"quota"}}
     },
     login:async function(email,pwd){if(pwd!==PIN_DEMO)throw {code:"credenciais"};return {token:"local",exp:Date.now()+36e5}},
@@ -741,7 +856,7 @@ async function doLogin(){
 function logout(){setSession(null);state.docs=[];$("gPanel").hidden=true;$("gLogin").hidden=false}
 async function loadPanel(){
   $("gLogin").hidden=true;$("gPanel").hidden=false;$("gStatus").textContent="Carregando auditorias…";
-  try{state.docs=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});fillFilters();$("gStatus").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+state.docs.length+" auditorias no banco";renderPanel()}
+  try{var todas=(await state.store.list(state.token)).filter(function(d){return d&&d.respostas&&d.setorId});state.docs=todas.filter(function(d){return !d.anuladaEm});var nAn=todas.length-state.docs.length;fillFilters();$("gStatus").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+state.docs.length+" auditorias no banco"+(nAn?" ("+nAn+" anulada"+(nAn>1?"s":"")+", fora dos indicadores)":"");renderPanel()}
   catch(e){
     if(e&&e.code==="denied"){logout();var m=$("gMsg");m.textContent="Este usuário não tem permissão de gestor. Peça ao Kelvin para incluir seu e-mail na tabela gestores.";m.hidden=false}
     else $("gStatus").textContent="Não foi possível carregar as auditorias agora."
@@ -945,9 +1060,22 @@ function renderList(docs){
       body.appendChild(wrap);
     }
     if(d.feedback)body.appendChild(h("p",{cls:"sub",style:"margin-top:8px;font-size:.85rem",text:"Feedback do formulário: "+d.feedback}));
+    var ab=h("div",{cls:"anular"}),bt=h("button",{type:"button",cls:"btn ghost sm",text:"Anular esta auditoria"}),fm=h("div",{cls:"anular-f"}),ta=h("textarea",{rows:"2",placeholder:"Motivo da anulação (mínimo 10 caracteres)",id:"an-"+d.id}),am=h("p",{cls:"sub",style:"font-size:.85rem"}),ok=h("button",{type:"button",cls:"btn sm",text:"Confirmar anulação"}),no=h("button",{type:"button",cls:"btn ghost sm",text:"Cancelar"});
+    fm.hidden=true;
+    fm.appendChild(h("p",{cls:"sub",style:"font-size:.85rem",text:"A auditoria deixa de contar nos indicadores e o setor e a rua voltam a ficar liberados. Ela continua guardada no banco."}));
+    fm.appendChild(ta);fm.appendChild(h("div",{cls:"row",style:"margin-top:6px"},[ok,no]));fm.appendChild(am);
+    bt.addEventListener("click",function(){fm.hidden=!fm.hidden});no.addEventListener("click",function(){fm.hidden=true});
+    ok.addEventListener("click",async function(){
+      var mt=ta.value.trim();if(mt.length<10){am.textContent="Descreva o motivo (mínimo 10 caracteres).";return}
+      ok.disabled=true;am.textContent="Anulando…";
+      try{await state.store.anular(d.id,mt,state.token,tokenEmail());await loadPanel()}
+      catch(e){am.textContent=e&&e.code==="denied"?"Sem permissão para anular. Entre com um usuário gestor.":"Não foi possível anular agora. Tente de novo.";ok.disabled=false}
+    });
+    ab.appendChild(bt);ab.appendChild(fm);body.appendChild(ab);
     det.appendChild(body);list.appendChild(det);
   });
 }
+function tokenEmail(){try{var p=JSON.parse(atob(String(state.token).split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return p.email||"gestor"}catch(e){return state.store.kind==="local"?"demo":"gestor"}}
 function csvEsc(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}
 function buildCsv(docs){
   var head=["auditoria_id","data","inicio","fim","unidade","setor_id","setor","ruas_atuacao","rua_locacao","responsaveis","auditor","auditor_designado","senso","item","pergunta","resposta","pontos","justificativa","locacoes","qtd_fotos"];
@@ -979,7 +1107,7 @@ function route(){
   if(hs==="gestao"){openGestao();return}
   var m=/^setor-(\d+)$/.exec(hs);
   if(m&&SETOR_BY_ID[m[1]]&&!state.setorId)setSetor(parseInt(m[1],10),true);
-  show("vNova");
+  show("vNova");refreshTrava();
 }
 
 /* ---------- início ---------- */
@@ -991,7 +1119,7 @@ function init(){
   $("inSetor").addEventListener("change",function(){setSetor(parseInt($("inSetor").value,10)||null,true)});
   $("inAuditor").addEventListener("input",function(){updateDesig();saveDraft()});
   $("inAuditor").addEventListener("blur",function(){var v=normName($("inAuditor").value);$("inAuditor").value=v;updateDesig();saveDraft()});
-  $("inRuaLoc").addEventListener("input",onRua);
+  $("inRuaLoc").addEventListener("change",onRua);
   ["inUnid","inInicio","inFim","inFeed"].forEach(function(id){$(id).addEventListener("input",saveDraft);$(id).addEventListener("change",saveDraft)});
   $("btnEnviar").addEventListener("click",enviar);
   $("tabNova").addEventListener("click",function(){if(location.hash==="#nova"||location.hash==="")show("vNova");else location.hash="nova"});
@@ -999,7 +1127,7 @@ function init(){
   ["fltSetor","fltMes","fltAno"].forEach(function(id){$(id).addEventListener("change",renderPanel)});var rz;window.addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){if(state.auth&&!$("vGestao").hidden)renderCharts()},150)});$("btnPrint").hidden=!!window.claude;$("btnPrint").addEventListener("click",function(){window.print()});
   $("btnCsv").addEventListener("click",exportCsv);$("btnSair").addEventListener("click",logout);
   $("btnAtualizar").addEventListener("click",function(){if(state.auth)loadPanel()});
-  document.addEventListener("visibilitychange",function(){if(!document.hidden&&state.auth&&!$("vGestao").hidden)loadPanel()});
+  document.addEventListener("visibilitychange",function(){if(document.hidden)return;if(state.auth&&!$("vGestao").hidden)loadPanel();if(!$("vNova").hidden)refreshTrava()});
   setInterval(function(){if(state.auth&&!document.hidden&&!$("vGestao").hidden)loadPanel()},60000);
   $("gBtn").addEventListener("click",doLogin);
   $("gPwd").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});

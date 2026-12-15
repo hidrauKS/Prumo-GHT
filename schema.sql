@@ -76,6 +76,69 @@ drop policy if exists "gestor le evidencia" on storage.objects;
 create policy "gestor le evidencia" on storage.objects
   for select to authenticated using (bucket_id = 'evidencias' and public.eh_gestor());
 
+-- 4b) Trava: o mesmo setor não pode ser auditado 2x no mesmo mês ------------------------
+-- mes_ref = ano*100 + mês da data da auditoria (ex.: 202612). A gestão pode ANULAR uma
+-- auditoria (ela continua guardada, mas deixa de contar e libera o setor de novo).
+alter table public.auditorias add column if not exists anulada_em     timestamptz;
+alter table public.auditorias add column if not exists anulada_por    text;
+alter table public.auditorias add column if not exists anulada_motivo text;
+alter table public.auditorias add column if not exists mes_ref int
+  generated always as (extract(year from data)::int * 100 + extract(month from data)::int) stored;
+
+create unique index if not exists ux_auditorias_setor_mes
+  on public.auditorias (setor_id, mes_ref) where anulada_em is null;
+
+-- Lista (sem resultados) dos setores já auditados no mês: é o que o formulário usa
+-- para desabilitar o setor. Devolve só o número do setor.
+create or replace function public.setores_auditados(p_mes int)
+returns table (setor_id int)
+language sql stable security definer set search_path = public as $$
+  select a.setor_id from public.auditorias a
+  where a.mes_ref = p_mes and a.anulada_em is null;
+$$;
+revoke all on function public.setores_auditados(int) from public;
+grant execute on function public.setores_auditados(int) to anon, authenticated;
+
+-- Carência de 1 mês por rua: a mesma rua das locações não pode ser auditada em meses
+-- seguidos (auditou em novembro: bloqueada em dezembro, liberada em janeiro).
+create or replace function public.trg_rua_carencia() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  m     int := extract(year from new.data)::int * 100 + extract(month from new.data)::int;
+  mant  int := case when m % 100 = 1  then m - 89 else m - 1 end;
+  mprox int := case when m % 100 = 12 then m + 89 else m + 1 end;
+begin
+  perform pg_advisory_xact_lock(hashtext('rua:' || new.rua_locacao));
+  if exists (select 1 from public.auditorias a
+             where a.anulada_em is null and a.rua_locacao = new.rua_locacao
+               and a.mes_ref in (m, mant, mprox)) then
+    raise exception 'rua_carencia: a rua % ja foi auditada no mes anterior, neste mes ou no seguinte', new.rua_locacao
+      using errcode = '23505';
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_rua_carencia on public.auditorias;
+create trigger trg_rua_carencia before insert on public.auditorias
+  for each row execute function public.trg_rua_carencia();
+
+-- Ruas em carência para o formulário (só nome da rua e mês; sem resultados).
+create or replace function public.ruas_bloqueadas(p_mes int)
+returns table (rua text, mes_ref int)
+language sql stable security definer set search_path = public as $$
+  select a.rua_locacao, a.mes_ref from public.auditorias a
+  where a.anulada_em is null
+    and a.mes_ref in (p_mes, case when p_mes % 100 = 1 then p_mes - 89 else p_mes - 1 end);
+$$;
+revoke all on function public.ruas_bloqueadas(int) from public;
+grant execute on function public.ruas_bloqueadas(int) to anon, authenticated;
+
+-- Só gestor anula, e só pode mexer nas 3 colunas de anulação.
+drop policy if exists "gestor anula auditoria" on public.auditorias;
+create policy "gestor anula auditoria" on public.auditorias
+  for update to authenticated using (public.eh_gestor()) with check (public.eh_gestor());
+revoke update on public.auditorias from authenticated;
+grant update (anulada_em, anulada_por, anulada_motivo) on public.auditorias to authenticated;
+
 -- 5) Visão para Excel / Power BI: uma linha por resposta (só gestor) ----------------
 create or replace view public.respostas_flat
 with (security_invoker = true) as
@@ -88,7 +151,8 @@ select a.id as auditoria_id, a.data, a.inicio, a.fim, a.unidade,
        array_to_string(array(select jsonb_array_elements_text(coalesce(r.value->'locacoes','[]'::jsonb))), ', ') as locacoes,
        jsonb_array_length(coalesce(r.value->'fotos','[]'::jsonb)) as qtd_fotos
 from public.auditorias a
-cross join lateral jsonb_each(a.respostas) r;
+cross join lateral jsonb_each(a.respostas) r
+where a.anulada_em is null;
 revoke all on public.respostas_flat from anon;
 grant select on public.respostas_flat to authenticated;
 
