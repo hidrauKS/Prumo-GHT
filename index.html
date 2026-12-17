@@ -1082,7 +1082,6 @@ function renderCharts(){
 /* ---------- Painel de ação: quem cuida de cada rua ---------- */
 var PAINEL_NOME="Rua em Ordem";
 var LIDERES=["Vitor Oliveira","Willian Fialho","Ana Macário","Luiz Gustavo","Kaique Slater"];
-var LIDER_EMAIL={};   /* preencher quando houver os e-mails reais: {"Vitor Oliveira":"vitor.oliveira@..."} */
 var ROSTER_FICTICIO=true;
 var ROSTER=null;
 /* Nomes fictícios (exemplo). Cada colaborador cuida de até 2 ruas do mesmo setor; cada líder recebe setores inteiros, de forma equilibrada. */
@@ -1134,21 +1133,6 @@ function setorResp(id){var s=SETOR_BY_ID[id];return s?s.resp.join(" / "):"-"}
 function linhaDesvio(l){
   return h("div",null,[h("b",{cls:"m",text:locTxt(l.r)||"sem locação"}),document.createTextNode(" · "),h("span",{cls:"code",text:l.id}),document.createTextNode(" "),pill(l.r.resposta,shortOpt(l.r.resposta)),h("div",{cls:"sub",style:"font-size:.82rem",text:(l.r.justificativa||"")+" ("+fmtD(l.d.fim)+" · "+l.d.auditor+")"})]);
 }
-function emailLider(lider,grupos){
-  var ln=["Olá, "+lider+".","","As auditorias "+periodTxt()+" registraram desvios nas ruas abaixo. Peço que você contate o colaborador de cada rua, organize a rua e valide a organização.",""];
-  grupos.forEach(function(g){
-    ln.push("Rua "+ruaBase(g.rua)+" ("+(SETOR_BY_ID[g.setorId]?SETOR_BY_ID[g.setorId].setor:"")+") – colaborador: "+g.col);
-    g.linhas.forEach(function(l){ln.push("  • "+(locTxt(l.r)||"sem locação")+" · "+l.id+" · "+shortOpt(l.r.resposta)+": "+(l.r.justificativa||""))});
-    ln.push("");
-  });
-  ln.push("Depois de conferir a rua, responda este e-mail confirmando a validação.","","Prumo GHT");
-  return {subject:"[Prumo GHT] Ruas com desvio – "+periodLabel()+" – "+lider,body:ln.join("\n")};
-}
-function copyText(t,btn){
-  var ok=function(){var o=btn.textContent;btn.textContent="Copiado";setTimeout(function(){btn.textContent=o},1500)};
-  try{navigator.clipboard.writeText(t).then(ok,function(){fb()})}catch(e){fb()}
-  function fb(){var ta=h("textarea",{style:"position:fixed;opacity:0"});ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(e){}ta.remove()}
-}
 function renderAcao(docs){
   var D=acaoDados(docs),R=roster(),box=$("gAcaoLid");box.textContent="";
   $("gAcaoAviso").hidden=!ROSTER_FICTICIO;
@@ -1168,11 +1152,7 @@ function renderAcao(docs){
     var nd=gs.reduce(function(a,g){return a+g.linhas.length},0),det=h("details",{cls:"rua",open:""}),sm=h("summary");
     sm.appendChild(h("span",{cls:"lid-h"},[h("b",{text:ld}),h("small",{cls:"sub",text:" · "+gs.length+(gs.length===1?" rua":" ruas")+" · "+nd+(nd===1?" desvio":" desvios")})]));
     det.appendChild(sm);
-    var body=h("div",{cls:"rua-body"}),em=emailLider(ld,gs),to=LIDER_EMAIL[ld]||"";
-    var bar=h("div",{cls:"row noprint",style:"gap:8px;margin-bottom:8px"});
-    bar.appendChild(h("a",{cls:"btn sm",href:"mailto:"+to+"?subject="+encodeURIComponent(em.subject)+"&body="+encodeURIComponent(em.body.length>1400?em.body.slice(0,1400)+"\n[...] Lista completa no painel Prumo GHT.":em.body),text:"Preparar e-mail para o líder"}));
-    var cb=h("button",{type:"button",cls:"btn ghost sm",text:"Copiar texto"});cb.addEventListener("click",function(){copyText(em.subject+"\n\n"+em.body,cb)});bar.appendChild(cb);
-    body.appendChild(bar);
+    var body=h("div",{cls:"rua-body"});
     var tb=h("tbody");
     gs.forEach(function(g){tb.appendChild(h("tr",null,[
       h("td",null,[h("b",{text:SETOR_BY_ID[g.setorId]?SETOR_BY_ID[g.setorId].setor:"-"}),h("div",{cls:"sub",style:"font-size:.8rem",text:"Resp.: "+setorResp(g.setorId)})]),
