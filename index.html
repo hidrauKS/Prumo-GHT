@@ -304,18 +304,18 @@ var PONTOS={conforme:1,parcial:0.5,nao_conforme:0,critico:0,outros:0};
 /* Grade de equipes: coluna Setor, Responsável, Auditor e Ruas de Atuação (Atual). aud:null = "A definir". */
 var SETORES=[
  {id:1,setor:"Descompressão",resp:["Ana Macário"],aud:"Willian Fialho",ruas:"08 a 19"},
- {id:2,setor:"Sala Logística",resp:["Thamires"],aud:"Valdemar",ruas:"20 a 25"},
- {id:3,setor:"Expedição",resp:["Ana","Kaique"],aud:"Aline Saito",ruas:"26 a 31"},
- {id:4,setor:"Estoque G4",resp:["Fabiano"],aud:"Luiz Gustavo",ruas:"32 a 37"},
- {id:5,setor:"Estoque G1",resp:["Fabiano"],aud:"Mateus",ruas:"70 e 71",pallet:true},
- {id:6,setor:"Estoque G2",resp:["Fabiano"],aud:"Ana Macário",ruas:"C01 ao C25"},
- {id:7,setor:"Estoque G3",resp:["Fabiano"],aud:"Rayk",ruas:"HFA a HFF e Suportes",pallet:true},
- {id:8,setor:"Almoxarifado",resp:["Rudnei"],aud:null,ruas:"80 a AA"},
- {id:9,setor:"Montagem",resp:["Victor","Rogério"],aud:"Elivelton",ruas:"38 a 65"},
- {id:10,setor:"Transporte",resp:["Luiz Gustavo"],aud:"Vitor",ruas:"72, 73, 74, 75, 76 e 77"},
- {id:11,setor:"Manutenção",resp:["Ednaldo"],aud:null,ruas:"ROD 01 ao ROD06"},
- {id:12,setor:"Pre recebimento e Recebimento",resp:["Marcelo","Cleiton Levi"],aud:"Julio",ruas:"ROD07 ao ROD10 e SUR"},
- {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique",ruas:"A01 ao D01"}
+ {id:2,setor:"Sala Logística",resp:["Thamires Paz"],aud:"Valdemar Araujo",ruas:"20 a 25"},
+ {id:3,setor:"Expedição",resp:["Ana Macário","Kaique Slater"],aud:"Aline Saito",ruas:"26 a 31"},
+ {id:4,setor:"Estoque G4",resp:["Fabiano Bastos"],aud:"Luiz Gustavo",ruas:"32 a 37"},
+ {id:5,setor:"Estoque G1",resp:["Fabiano Bastos"],aud:"Mateus Barreto",ruas:"70 e 71",pallet:true},
+ {id:6,setor:"Estoque G2",resp:["Fabiano Bastos"],aud:"Ana Macário",ruas:"C01 ao C25"},
+ {id:7,setor:"Estoque G3",resp:["Fabiano Bastos"],aud:"Rayk Araújo",ruas:"HFA a HFF e Suportes",pallet:true},
+ {id:8,setor:"Almoxarifado",resp:["Rudnei Campos"],aud:null,ruas:"80 a AA"},
+ {id:9,setor:"Montagem",resp:["Ana Macário"],aud:"Elivelton Lopes",ruas:"38 a 65"},
+ {id:10,setor:"Transporte",resp:["Luiz Gustavo"],aud:"Vitor Oliveira",ruas:"72, 73, 74, 75, 76 e 77"},
+ {id:11,setor:"Manutenção",resp:["Ednaldo Felix"],aud:null,ruas:"ROD 01 ao ROD06"},
+ {id:12,setor:"Pre recebimento e Recebimento",resp:["Marcelo","Cleiton Levi"],aud:"Julio Cesar",ruas:"ROD07 ao ROD10 e SUR"},
+ {id:13,setor:"Qualidade",resp:["Ramon"],aud:"Kaique Slater",ruas:"A01 ao D01"}
 ];
 var SETOR_BY_ID={};SETORES.forEach(function(s){SETOR_BY_ID[s.id]=s});
 var AUDITORES=[];SETORES.forEach(function(s){if(s.aud&&AUDITORES.indexOf(s.aud)<0)AUDITORES.push(s.aud)});AUDITORES.sort(function(a,b){return a.localeCompare(b,"pt-BR")});
